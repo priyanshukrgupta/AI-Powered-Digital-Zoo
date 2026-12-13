@@ -1,207 +1,399 @@
-# AI-Powered Digital Zoo — Stage 1 progress
+# AI-Powered Digital Zoo
 
-Phase 2's completion report remains the authoritative foundation record. This log tracks the newly authorized Phases 3–10. Java 21, Spring Boot 3.5.16, JUnit 5, MySQL operational ownership and MongoDB document ownership are unchanged. All seven objectives are retained. Stage 2 RAG assistant implementation was explicitly authorized on 11 November 2026. Other AI features await separate approval.
+**Full-stack zoo management and visitor experience platform with a multilingual, retrieval-augmented AI assistant.**
 
-| Phase | Status | Evidence / next work |
-| --- | --- | --- |
-| 1. Architecture | Approved | Existing architecture/schema/API documents |
-| 2. Foundation | Complete | Existing Phase 2 report; not rerun or recreated |
-| 3. Authentication / RBAC | Complete | 7 unit/API + 18 real-DB integration tests pass; 14 frontend tests and production build pass |
-| 4. Zoo / staff / enclosures | Complete | 7 unit/API + 25 integration tests pass; frontend 14 tests, typecheck and production build pass |
-| 5. Health / feeding / inventory | Complete | Full regression 29 IT, then 9 targeted care/archive IT passed; 17 frontend tests + production build pass |
-| 6. Booking / payments / events | Complete | Full regression 35 IT passed; final 5 admission IT and 19 frontend tests + build pass |
-| 7. Map / notifications | Complete | 38 IT regression + final 4 map/STOMP contracts pass; 21 frontend tests + build pass |
-| 8. SOS / feedback | Complete | 7 unit/API + 43 integration tests, 23 frontend tests and build pass |
-| 9. Dashboards / reports / polish | Complete | 7 unit/API + 47 IT; 23 frontend tests + build pass |
-| 10. Final verification / docs | Complete | 8 unit/API + 51 real-DB IT; frontend 26 tests/typecheck/build; native HTTP/browser/security review and final guides pass, with deployment limits documented |
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](backend/pom.xml)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
+[![React](https://img.shields.io/badge/React-UI-087EA4?logo=react&logoColor=white)](frontend/package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Frontend-3178C6?logo=typescript&logoColor=white)](frontend/package.json)
+[![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)](database/mysql)
+[![MongoDB](https://img.shields.io/badge/MongoDB-8.2-47A248?logo=mongodb&logoColor=white)](database/mongodb)
+[![AI](https://img.shields.io/badge/AI-RAG%20%2B%20Gemini-6750A4)](docs/operations/stage-2-assistant.md)
+[![Status](https://img.shields.io/badge/Status-Active%20development-amber)](PROJECT_PROGRESS.md)
 
-## Report CSV export correction — 13 November 2026
+[Overview](#overview) · [Features](#key-features) · [Architecture](#system-architecture) · [AI assistant](#stage-2-zoo-assistant) · [Technology stack](#technology-stack) · [Setup](#getting-started) · [Testing](#testing-and-validation) · [Roadmap](#development-roadmap)
 
-**Complete: targeted frontend correction; live browser download recheck remains manual.** The reported Feeding activities screenshot showed loaded report rows and a separate export-error banner. The shared Axios client defaults to `Accept: application/json`, but report exports declare `text/csv`. A focused Spring MVC reproduction confirmed `HttpMediaTypeNotAcceptableException` before any report query; the existing generic exception handler turns this into a sanitized failure. Because the download uses a Blob response, its JSON problem detail was previously hidden behind a misleading connection message.
+## Overview
 
-Only the Reports page's export now overrides Accept with `text/csv, application/problem+json`. Normal JSON requests retain their existing defaults. Bounded JSON-problem decoding displays actual export errors, and Run report clears a stale export error. Report queries, calculations, authorization, CSV escaping/limits, production backend code and all database records remain unchanged.
+AI-Powered Digital Zoo is a software engineering project that brings zoo administration, animal welfare operations and digital visitor services into a single web application. It connects day-to-day operational records with a public discovery experience and a conversational AI interface for accessing reviewed zoo knowledge.
 
-New evidence: **three frontend regressions failed before the fix and pass afterward** using the real Axios default/header merge and UI export/retry workflow. **Two in-memory MVC contract tests pass**, covering format rejection and successful CSV/audit contract; no second backend or database connection was started. TypeScript and production build pass. Logs: `.runtime/dependencies/report-csv-before.log`, `report-csv-frontend.log`, `report-csv-backend.log`, `report-csv-typecheck.log`, `report-csv-build.log`. Source scope: `frontend/src/modules/reporting/reports-page.tsx`, its new test, and `backend/src/test/java/com/digitalzoo/report/ReportExportContractTest.java`.
+The application addresses a practical problem: animal care, staff coordination, admission, visitor communication and educational information often need different workflows but must share reliable data. The project models these workflows with distinct user permissions, transactional business operations, flexible multilingual content and a modular backend.
 
-The existing application and native database services were left running. Browser observation was blocked because Computer Use could not identify Chrome's URL with sufficient confidence; no bypass or live-download pass is claimed. Manual recheck: refresh Reports, run the report, select Export CSV and verify the downloaded file. Saved accounts, credentials, keys, environment files, launchers, AI setup and unrelated modules were not modified.
+**Project status:** Stage 1 is complete for native local development; the Stage 2 RAG assistant is implemented behind explicit provider configuration. Selected live AI API scenarios and automated tests have been completed. Broader browser acceptance, production deployment and additional AI capabilities remain future work. See the [development checkpoint](PROJECT_PROGRESS.md) for the detailed status.
 
-## Stage 2 RAG delivery checkpoint — 12 November 2026
+## Key Features
 
-**Secure saved-key startup and reviewed live API acceptance are complete. Browser presentation checks remain manual.** The operator saved the key locally with DPAPI CurrentUser. The configured 2.5 model returned HTTP 404; explicitly selected **`gemini-3.5-flash-lite`** while preserving exact key ciphertext without another prompt. Real JSON-object/700-token compatibility passed. **54 native credential/startup checks** cover dotted authorization keys, private ACLs, missing/corrupt/decryption failures, atomic replacement/removal, model-only selection, working-model retention on rekey, masked input and backend/frontend/parent isolation. Existing Gmail settings and all architecture/version/resource constraints remain intact. No billing or paid services were enabled.
+### Zoo administration and animal care
 
-Reviewed TEST application checks passed for English/Hindi/Kannada generation and cross-language English-source quotations; animal examples, ticket prices and enclosures reconciled with current public SQL data; explicit response language; follow-up context; cross-account conversation/clear isolation; Admin indexing, exclusion/restoration and denied Visitor writes; unknown hours; user/source-injection refusals; current revisions and archival. In the controlled revision run, grass/leaves changed to leaves/bark while **1,072 unrelated derived metadata records stayed unchanged**. Both clearly owned test fixtures were archived, authored history retained and **117 pre-existing TEST authored documents unchanged**. Real responses exposed excessive inventory refusal, an uncited list item and awkward Hindi location phrasing; prompt corrections now return one clearly partial cited example, preserve original-language quotations and state named locations directly. All existing quote, number, language, revision, rate and authorization guards remain. Real provider 503 errors were safely surfaced and later samples recovered. The detailed report retains all exploratory outcomes rather than claiming every submission passed.
-
-Verification: full **33 unit/API** gate, retained **84 full isolated integration tests**, **3 targeted RAG integration tests** on 12 November, focused **14 core/embedding-contract** and final **8 core tests with packaging**, **54 Gemini**, retained **31 Gmail + 19 launcher contracts**, and retained **70 frontend tests/typecheck/production build**. Gates overlap and are not additive. Completed suites/phases were not restarted without relevant changes. Actual real-key **START, repeat START and STOP passed**, with LOCAL health/proxy ready, identical repeated application PIDs and no credential prompt. Read-only before/after comparisons confirmed **all 67 development SQL tables, five Mongo collections (10 documents), the original 11 identity/access/audit tables and 13 protected file states unchanged**. The saved encrypted Gemini file stayed unchanged after explicit model selection. No accounts, credentials, authored production content or operational records were reset or replaced.
-
-Resource samples with real E5: backend private maximum **928.3 MiB**, MySQL **672.5**, MongoDB **173.1**; sampled combined private **1,773.9 MiB**, excluding frontend/OS/browser/IDE. A separate Vite sample was **149.8 MiB**. Application heap remains **384 MB**, Node **768 MB**, test heap **512 MB**, Maven **256 MB**; no GPU, Docker, training, service or dependency was added. Individually timed answered requests ranged **1.25–9.68 seconds**, a small observed sample.
-
-**Final runtime: Stopped**, restoring the resumed initial state; owned ports 8180/5173/3307/27018 are closed. Next normal use: double-click **START_PROJECT.bat**, then **STOP_PROJECT.bat** when finished. No setup, initialization or key entry is needed. Current README, [verification/changed-file report](docs/verification/stage-2-provider-integration.md) and [operations/demo guide](docs/operations/stage-2-assistant.md) are updated. Evidence is ignored under `.runtime/dependencies/gemini-*`. Browser discovery reported **“browser access host is unavailable”**; visual/dialog/responsive/console checks are unpassed and have exact manual steps. Broader Stage 1 audit gaps remain separate. Free-provider availability/quota, bounded list coverage and wider semantic calibration remain documented limits. Do not claim complete presentation/browser sign-off, rerun completed initialization/tests without a new relevant change, or request/display the API key.
-
-
-## Early secure Gemini setup checkpoint — before the key was saved
-
-**One-time storage/startup integration implemented and locally verified; live Gemini acceptance is pending local key setup.** Preserve these changes and the completed gates below. New `Project-Gemini.ps1` provides separate DPAPI CurrentUser settings, restricted private files, atomic replacement, removal and sanitized missing/corrupt/decryption failures. `Setup-ProjectGemini.ps1` uses a masked local prompt; `Project-Backend.ps1` injects saved settings only into Java's child environment. Normal START/STOP now supports saved Gemini setup without repeated key entry, preserving Gmail and ownership/duplicate-start guards. No dependencies, migrations, production Java/React implementation or existing credentials were replaced.
-
-New evidence from 11 November: **49 Gemini security/startup checks**, **31 existing Gmail checks**, **19 launcher contracts**, full **30 unit/API + 84 isolated real-DB integration tests and packaging**, then final **33 unit/API tests** including three loopback quota/timeout/body-limit cases; **70 frontend tests / 19 files**, TypeScript and production build passed. Do not repeat these gates without a relevant new change/failure. Actual START passed LOCAL health/proxy; repeat START kept identical application PIDs. Actual STOP closed all four project ports; repeat STOP passed. Owned databases were resumed from existing directories. A startup sample without loaded E5 measured Java **384.3 MiB private**, Vite **149.8**, MySQL **728.8**, MongoDB **174.5**; limits remain unchanged.
-
-The operator's masked setup failed at key validation. The validator was too restrictive for dotted authorization keys; it now accepts dots, and the **49-check final gate uses a dotted dummy key** through DPAPI and real backend/frontend probes. Setup now reports safe `[KEY_FORMAT]`, `[PROMPT]` or `[STORAGE]` guidance. At the 12 November resume, saved Gemini settings were absent and no project ports were listening. No cloud call has occurred in this finalization batch. Next: finish the corrected masked local setup, verify real provider JSON/token compatibility and three-language grounding/citations/operations/context/failures, then record actual outcomes. Browser host discovery was unavailable; exact manual checks are documented, with no new visual pass claimed. Finish the pending preservation/runtime disposition and documentation; do not restart completed phases. Details: [verification](docs/verification/stage-2-provider-integration.md), [one-time setup/demo guide](docs/operations/stage-2-assistant.md). Logs begin `gemini-finalize-` under ignored `.runtime/dependencies`.
-
-## Stage 2 provider integration checkpoint — 11 November 2026
-
-**Local integration and verification complete; live Gemini acceptance pending.** Continued the existing assistant rather than rebuilding it. Selected quantized `intfloat/multilingual-e5-small` (official MIT model, pinned revision/checksums) inside Java with CPU ONNX Runtime 1.31.1 and Hugging Face tokenizer 0.40.0. No Python service/GPU/container/vector store was added. Existing Java 21, Boot 3.5.16, JUnit 5.12.2, database ownership and Stage 1 functionality remain. Added correct E5 query/passage prefixes, 384-dimensional mean-pooled normalized vectors, a reusable bounded session/cache, protected loopback compatible endpoint and derived model-version fingerprints. Local indexing works without a chat key; Admin UI reports chat and embeddings separately. Hindi/Kannada animal-list routing and explicit response-language handling were corrected. Existing retrieval/citation/revision/archival/permission/rate safeguards remain.
-
-Google's current notice restricts requested Gemini 2.5 Flash to existing API users until 1 December 2026. The optional `Start-AssistantBackend.ps1` explicitly permits 3.5 Flash-Lite if the operator chooses it after checking free-tier account access. It prompts with masked input and gives the key only to the backend child environment. No key is saved in `.env`/frontend/command arguments. No Gemini key was available and **no cloud AI call or charge occurred**. Exact free-endpoint JSON-object/max_tokens compatibility and real multilingual generation remain unverified, with the distinction documented. Existing START/STOP and saved Gmail/configuration/key files were not edited.
-
-**New completed gates:** 22 focused RAG/provider checks; full backend **30 unit/API + 84 isolated real-database integration tests**, zero failures/errors/skips; backend packaging; frontend **70 tests / 19 files**, typecheck and production build. Existing 19 launcher contracts and 31 dummy Gmail/isolation/startup contracts pass. The first full backend gate exposed a pre-existing STOMP test cleanup race after an intentional security rejection closed the socket. Only cleanup now tolerates that exact closed-session exception; all original security assertions and notification application code remain unchanged. Final full rerun passed. The new assistant helper's in-process readiness exit-code issue was corrected by invoking the existing native script through Windows PowerShell; real LocalOnly startup and duplicate refusal then passed.
-
-**Real inference evidence:** seven labelled multilingual/operational/follow-up queries rank the correct passage first. Cold load plus five embeddings measured 2,342 ms; query inference 13–24 ms, cached 0 ms in this small run. Actual isolated catalog retrieval checked published sources, operational records, unknown hours, authored-content preservation and incremental reuse. Initial 864-source test snapshot indexed in 65,922 ms; final incremental run 3,790 ms. Threshold grid shows unrelated E5 passages can also exceed 0.40; raising the global floor loses actual Hindi/Kannada operational matches. Default 0.40 and top-five safeguards remain, with wider calibration/live semantic grounding explicitly pending. These accumulated fictional test counts are not the real zoo inventory.
-
-**Browser checkpoint:** supported in-app browser access was available. Against the packaged 384 MB TEST backend, observed Visitor assistant/unconfigured sending state, Kannada example insertion, Visitor denial of Admin knowledge, real fixture Admin sign-in/sidebar navigation, separate chat/embedding status, indexing queued → READY, and Simba search with READY source rows. Source exclusion opened its confirmation, then supported dialog/observation/Escape/tab-close controls stalled on browser focus. No bypass was used. Confirmation/restore, responsive, console and live conversation/citation browser checks are **not passed**. Existing automated exclusion/activation/revision protections passed. Do not repeat the completed broader Stage 1 audit; its outstanding ledger remains separate.
-
-**Resource/runtime evidence:** no heap limit increased. Packaged backend before E5: 365.8 MiB resident / 405.6 MiB private; sampled during indexing: 814.4 / 920.7 MiB. Sampled Vite private 175.3 MiB, MySQL 738.7 MiB, MongoDB 178.4 MiB; combined private about 2,013 MiB excluding OS/browser/IDE/tooling. These are sampled measurements, not an exhaustive peak benchmark. Windows can page down resident database memory. Native inference uses memory outside the 384 MB heap.
-
-**Exact remaining work:** enter an eligible free-tier Gemini key locally; verify exact response-format/token compatibility; perform the guide's live English/Hindi/Kannada answer/citation/refusal/follow-up/provider-failure/injection checks using reviewed public content. Finish only the unverified browser actions above. Never claim complete Stage 2 acceptance until these pass. Setup, endpoint details, manual demonstration and troubleshooting: [Windows assistant guide](docs/operations/stage-2-assistant.md). Detailed new evidence/modified-file inventory: [provider verification](docs/verification/stage-2-provider-integration.md). Private logs begin `rag-provider-`, `rag-browser-` and `rag-start-` under `.runtime/dependencies`.
-
-The initial launcher JSON was stale (claimed Running); actual inspection found databases running and no listeners on 8180/5173. The final launcher check adopted the helper's LOCAL backend, verified the frontend proxy, and repeated START with identical backend/frontend PIDs. STOP safely closed all four owned ports. Owned existing databases were then resumed to restore the original database-only state. Read-only fingerprints of 11 development identity/access/audit tables and all 14 protected-file states passed throughout. **Final runtime: owned MySQL/MongoDB running; application backend/frontend stopped.** No existing accounts, authored content, credentials or configurations were reset, overwritten or deleted.
-
-## Current batch
-
-**Stage 2 RAG assistant — implementation delivered, live-provider acceptance pending (11 November 2026).** The attached task authorizes only this Stage 2 feature. Targeted inspection and the requested architecture assessment are complete. Native MongoDB 8.2.12 returned `SearchNotEnabled` (31082), selecting bounded application-side cosine similarity. Existing technology versions/dependencies are retained. The assistant defaults to disabled until approved providers, exact model names and environment-only keys are configured.
-
-| Milestone | Current evidence |
+| Module | Capabilities |
 | --- | --- |
-| 1. Core backend | Configurable real HTTP chat/embedding clients, bounded response/time limits, chunking, incremental Mongo-derived index, cosine retrieval, cited generation and Visitor API implemented. Eight focused core tests pass. |
-| 2. Existing data | Published MongoDB education and fixed read-only SQL public animal/location/count/ticket/date/event/facility queries integrated. Three isolated real-database tests pass, covering English/Hindi/Kannada protocol flow, revision changes, exclusions, archive invalidation, current operations and authorization. |
-| 3. Visitor UI | `/assistant`, public discovery/workspace links, loading, sources, retry, clear-chat, keyboard behavior and session isolation implemented. Three focused component tests pass. |
-| 4. Admin integration | `/admin/assistant` is restricted to ADMIN plus educational.write. Existing animal education editors supply authoring. Status, indexing queue, derived-source exclusion/restore and audited actions implemented. Admin component test and backend authorization tests pass. |
-| 5. Verification/docs | Final focused backend gate **11 passed**, zero failures/errors/skips at **13:12 IST**. Complete frontend **69 tests across 19 files**, TypeScript and production build pass. Backend packaged successfully at **13:15 IST**. README and `.env.example` updated. |
+| Animal and species management | Maintain animal identities, species records, educational profiles and media. |
+| Enclosure management | Manage habitats, animal placements, movement history and maintenance. |
+| Staff operations | Manage staff accounts, assignments, shifts, attendance and certifications. |
+| Clinical care | Track private clinical records, scans, treatments and explicit medication doses. |
+| Feeding | Manage recurring feeding activities. |
+| Inventory | Track stock, batches, expiry and inventory transactions. |
+| Reporting | Review operational dashboards, run reports and export supported reports as CSV. |
 
-Evidence is private under `.runtime/dependencies`: `assistant-final-backend.log`, `assistant-all-frontend.log`, `assistant-production-build.log`, `assistant-package.log` and `rag-20261111-preservation.json`. The protocol fixture uses loopback HTTP and fictional data only. It does not verify a real model's grounding or multilingual embedding quality. No RAG/OpenAI/Gemini/Groq environment key names were present in the process, Windows User scope or local `.env`. Provider selection was requested and has not been received. No cloud AI call or provider charge occurred. The initial implementation's integration gate caught a reserved SQL alias and a protocol-test counter assertion, both corrected before the final green gate.
+### Visitor services
 
-The derived `assistant_knowledge` collection is additive and stores bounded vectors, fingerprints, metadata and processing state. Existing authored collections are preserved. Unchanged documents retain vectors, changed/archived/unpublished/excluded sources fail current-source validation immediately, and reconciliation removes stale derived vectors. A dedicated daemon indexing worker leaves Stage 1's scheduler independent. No LLM SQL/tools or operational writes are available. Conversations are volatile per-account/random-browser-ID memory with a 20-minute idle expiry, four contextual questions and 256-session bound. Chat limits are 800 characters, ten requests/minute/account and two concurrent requests. Invalid citations, fabricated quote text, unsupported numeric claims and insufficient evidence are rejected. Published source text remains untrusted model input.
+| Module | Capabilities |
+| --- | --- |
+| Ticket booking | Reserve admission, manage bookings and use individually signed QR tickets. |
+| Admission operations | Record gate payments and refunds; verify tickets at entry. Payments are recorded manually, not processed by an online payment gateway. |
+| Animal discovery | Browse animal information, photos, educational content, origin atlas and available videos. |
+| Events | Discover events and register for available places. |
+| Interactive zoo map | Explore landmarks and walking routes; authorized staff can configure map positions and walkway details. |
+| Symbolic adoption | Submit adoption requests, track approval and access certificates. |
+| Visitor engagement | Save favourites, provide feedback and receive announcements. |
+| Emergency assistance | Submit SOS requests and support authorized staff response workflows. |
 
-**Exact remaining acceptance work** — select and approve real providers and model names, configure keys locally using README, enable RAG, index reviewed education, then verify actual English/Hindi/Kannada retrieval/answers, follow-ups, public operational accuracy, refusals, source links and live failure handling. Calibrate the relevance threshold with the chosen embedding model. The browser inventory currently reports local browser use disabled in Work settings, so browser/mobile acceptance remains untested. Source/quote validation and adversarial protocol tests are safeguards, and actual model grounding/injection resistance require live evaluation. These items must pass before claiming complete Stage 2 acceptance. Existing wider Stage 1 browser-QA gaps remain recorded below.
+### Communication and access management
 
-Read-only preservation checks passed for **11 development identity/access/audit tables and all 14 protected-file states**. Existing working accounts, keys, environment/Gmail settings and START/STOP helpers are preserved. Tests used only existing isolated native databases. No existing collection/database was deleted or recreated. All test JVMs exited and the owned native databases were cleanly shut down. **Current runtime is Stopped.** Resume from real-provider setup and acceptance without repeating completed implementation or local gates.
-**Map-position save correction — COMPLETE, 11 November 2026.** Investigated the reported `Failed to read request` on Map landmarks. The position editor sent the entire GET response, including response-only `id`, to the strict location Save DTO. Reproduced the extra field in a failing frontend regression and confirmed HTTP 400 against the real isolated backend. The editor now sends only the nine accepted editable/version fields, retaining the ID in the URL. Existing validation, permissions and optimistic concurrency remain intact. Three focused frontend tests pass. Two focused real-database map integration tests pass, covering rejection without writes, decimal position save/readback, preserved metadata, stale-version rejection and unauthorized update rejection. TypeScript compilation and production build pass, with the two previously recorded Zod annotation warnings. Development identity tables and all 14 protected-file states match the fresh baseline. Only isolated test records were created. Current browser discovery reports control disabled and no Chrome window available, so visual re-verification remains untested. QA test processes exited and the native databases resumed for this check were safely stopped, restoring the initial Stopped runtime state. Existing broader QA work remains pending.
+- Public visitor registration, sign-in, account activation and password recovery.
+- Administrator and staff invitations with permission-aware workflows.
+- Real-time notifications through WebSocket/STOMP and persistent notification history.
+- SMTP integration for email delivery, with a private local delivery option for development.
+- Audit trails for important administrative and operational actions.
 
-**Startup recovery — COMPLETE, 11 November 2026.** The interrupted QA backend remained on port 8180 with a relative JAR argument, so the ownership guard correctly refused normal startup. Stopped that exact QA execution session and confirmed ports 8180/5173 closed. The ignored QA launch helper now uses the absolute project JAR path so existing ownership checks can identify it. A second reproducible BAT error came from CMD inheriting the editor's PowerShell 7 module paths. Windows PowerShell 5.1 could not autoload its SecureString command and reported a generic saved-Gmail failure. `Project-Gmail.ps1` now explicitly imports the security module under its own `$PSHOME`. Saved credentials were readable and were not replaced. **31 focused Gmail/startup checks pass**, including the current-shell module regression, with dummy credentials and no SMTP calls. Actual STOP BAT, fresh START BAT and repeated START BAT pass. Repeated startup retained the same process IDs. Backend health is UP and the frontend proxy confirms the normal LOCAL application. Thirteen other protected-file states match the earlier baseline. Development identity and all 14 protected-file fingerprints passed before the intended helper source change. **Current runtime is Running in the normal development environment**, with separate visible log windows. The broader browser QA remains incomplete as recorded below.
+## User Roles
 
-**QA continuation — IN PROGRESS, resumed 11 November 2026.** Resume the existing audit from the profile-loading fix. The approved isolated recovery drill already passed on 9 November for 67 SQL tables and five MongoDB collections, with DPAPI-encrypted archives, matching private-file restoration and source preservation. Evidence is in [recovery drill](docs/verification/isolated-recovery-drill.md). Subsequent browser work completed Visitor sign-in/dashboard privacy, logout and registration. The fictional QA Visitor is `qa-visitor-1794245574440@example.test` in the existing test schema. A profile initial-load/refresh race was found, and the fix remains in `account-pages.tsx`. One focused assertion had checked before the query/render completed. It now awaits the refreshed untouched field, and **both focused profile tests pass**. Native Chrome subsequently confirmed Visitor sign-in and a successful profile save with the revised name. Reload triggered the browser tool URL-confidence stop, so reload persistence remains pending alongside Staff/Visitor/module workflows, diagnostics and the structured security review. Built-in browser discovery reports local browser control disabled in Work settings. The isolated QA servers have now been stopped during startup recovery, and the normal development project is Running as recorded above. Preserve existing fixes and prior passing gates. See the [current audit ledger](docs/verification/final-quality-audit.md).
+| Role | Typical responsibilities |
+| --- | --- |
+| Public user | Explore published zoo information, animals, events and maps. |
+| Visitor | Manage personal bookings, tickets, favourites, adoption requests, feedback and SOS cases; use the zoo assistant when configured. |
+| Staff | Perform operational work according to assigned permissions and resources. |
+| Administrator | Manage accounts, permissions, zoo records, announcements, reports and assistant knowledge. |
 
-**Final end-to-end QA — PARTIAL BROWSER AUDIT; automated gates passed (9 November 2026).** Read this checkpoint before continuing. The actual application ran in Chrome Guest mode against the existing isolated MySQL/MongoDB test schemas, with a TEST banner and local-file invitations. Public home/photos, Admin sign-in/dashboard, sidebar navigation and Species creation/required Diet validation/search/edit received browser interaction. A required-label layout defect was reproduced. The shared column-flex label rendered its asterisk on a separate row. Wrapped label text/marker together and reopened the saved audit species in Chrome to verify the inline result. The edited fictional `QA-1109-DEER` name/version 1 persisted in the test schema and remains there as evidence.
+Access is enforced by the backend. A staff designation alone does not automatically grant unrestricted access to operational or clinical records.
 
-**Browser testing stopped during Species reload.** The computer-use tool ended automation because it could not determine Chrome's current URL confidently enough to enforce policy. Browser interaction stopped and no alternate UI automation was attempted. Staff/Visitor journeys, the remaining module workflows, compact layouts, console and network-panel checks remain blocked in this audit. They are **not marked passed**. A complete inventory of all **64 frontend route entries** and the exact continuation ledger is in [final QA report](docs/verification/final-quality-audit.md). Continue from the interrupted reload/remaining browser ledger in a new permitted computer-use turn, preserving the existing test data. Stage 2 remains subject to explicit approval.
+## System Architecture
 
-After the fix, full verification passed **16 backend unit/API + 80 real-database integration tests**, zero failures/errors/skips, plus frontend **63 tests across 16 files**, typecheck and production build. SQL V013 and existing Mongo migration/validator contracts pass. Backend browser-session log inspection found no application ERROR/exception lines during the executed workflow. Browser console/network review remains unperformed. Two existing nonblocking Zod annotation warnings remain. Read-only fingerprints confirm **11 development identity/access/audit tables** and **14 protected-file states** unchanged. Current accounts, credentials, keys, environment/Gmail settings and START/STOP helpers are preserved. Audit servers and owned native databases were stopped after verification. **Final runtime state is Stopped. Full presentation-ready browser sign-off remains pending.** Suggestions in the report are proposals awaiting approval.
+The application uses a React single-page frontend, a modular Spring Boot backend and two complementary databases. The diagram below is a high-level view of the principal components, rather than a deployment or network topology.
 
-**Reference visitor-experience integration — IMPLEMENTED; automated gates complete (9 November 2026).** Ported the supplied ZIP's useful Stage 1 features into the existing architecture. Visitor home now surfaces wildlife photos, published animals, map/events/tickets/news and discovery navigation. Login/logout audit activity is exclusive to authorized Admins. Added favourites, aggregate rankings, exact-date birthdays, origin atlas, QR gallery, recorded animal/habitat videos, owned symbolic adoption requests/certificates, Admin review and actual cash ledger/statistics. Existing clinical/keeper/stock/reporting features are reused. Map landmarks support versioned drag/keyboard/coordinate positioning. An explicit Admin action in Species imports up to five species/six labelled reference demo animals plus their connected habitats/education. Import is transactional and retry-safe. Active species then populate the existing animal dropdown, whose empty guidance/refocus refresh is retained.
+```mermaid
+flowchart TB
+    U[Public users / Visitors / Staff / Administrators]
+    F[React + TypeScript frontend]
+    A[Spring Boot REST API]
+    S[Feature services and authorization]
+    W[WebSocket / STOMP]
+    SQL[(MySQL operational data)]
+    M[(MongoDB knowledge and content)]
+    R[RAG retrieval service]
+    E[Local multilingual E5 embeddings]
+    G[Google Gemini API]
+    L[Local file storage]
+    MAIL[SMTP / development mail]
+    U --> F
+    F -->|REST| A
+    F <-->|Real-time events| W
+    A --> S
+    S --> SQL
+    S --> M
+    S --> L
+    S --> MAIL
+    S --> W
+    S --> R
+    R --> SQL
+    R --> M
+    R --> E
+    R --> G
+```
 
-Final backend verification passed **16 unit/API + 80 real-database integration tests**, zero failures/errors/skips, at **20:09 IST**. Frontend **62 tests across 15 files**, typecheck and production build passed. Generated OpenAPI has **148 paths/190 operations**. The fresh-import regression caught and fixed a JDBC/JPA metadata overwrite. Only its six newly created fictional test fixtures were repaired, with provenance-restricted SQL. A fresh import in a rolled-back transaction, retry checks and the expanded full regression passed afterward. Three photo hashes match the supplied ZIP in both application copies. Read-only checks confirm the **11 development identity/access/audit tables** and **14 protected-file states** unchanged. Tests reused existing isolated native databases. The development schema receives additive V013 at normal startup; demo import stays an explicit Admin choice. Both owned native servers were safely shut down afterward. Final project state is **Stopped**.
+### Database design
 
-Remaining acceptance/media work is explicit. **Chrome computer-use permission was denied**, so full visual/pointer/responsive acceptance awaits manual review. The archive has **three photos and no video files**. The collage uses all three supplied photos, with matching individual photo assignment to Simba/Jumbo. Polly's green-parrot/scarlet-macaw mismatch stays unassigned. Upload other animal photos and actual clips through the workspaces. Estimated ages, NE conservation status and example map distances remain labelled demonstration data. The reference fixed-rule health predictor remains under Stage 2 approval. No AI, dependency installation, current-account change, initialization repeat or real test email occurred. See [comparison](docs/architecture/reference-feature-review.md), [verification](docs/verification/reference-experience.md) and [manual steps](README.md#explore-the-reference-collection).
+The persistence layer uses a deliberate separation of responsibilities:
 
-**Visual-review checkpoint — species dropdown (9 November 2026).** The running frontend species endpoint returned zero active species, explaining the empty Animal register dropdown. Added inline prerequisite guidance and an Open Species in a new tab link. Reference options refresh when the user returns to the form, retaining entered animal details. The existing 40 frontend tests passed, all four new empty/loading/error/refocus regression tests passed after correcting their test selectors, and typecheck/production build passed. The build was rerun after the project entered Stopped state. Browser visual acceptance awaits Chrome computer-use permission. Current runtime state is Stopped.
+| Component | Responsibility |
+| --- | --- |
+| MySQL | Authoritative relational data for identity, access, animal operations, staff, bookings, finance records, events, safety and audit history. |
+| MongoDB | Flexible educational content, language-specific documents, knowledge sources and associated document metadata. |
+| Local filesystem | Media and private attachments managed by the backend. |
+| Flyway | Version-controlled relational schema migrations. |
 
-**First-Admin pre-prompt check: COMPLETE (8 November 2026).** The launcher now runs a dedicated read-only Java entry point after native readiness and before any email/name/password prompt. It loads the same packaged Spring datasource configuration, working directory and profiles as bootstrap, including datasource overrides; no application scan, migrations, web server or workers run. Any existing Admin (active, inactive or pending) displays the requested already-configured/Add Admin guidance and exits with code 10. Check failures or invalid results fail closed without prompts. Only a confirmed no-Admin result continues to the existing masked setup. The original transactional backend duplicate guard is unchanged.
+Operational data that requires consistency remains in MySQL. Document delivery uses durable, revision-aware processing to coordinate changes with MongoDB. Pending or failed delivery is visible and recoverable; no distributed atomic transaction is claimed. The browser communicates through the application API rather than connecting directly to either database.
 
-Verification: **12 backend unit/API tests and packaging passed; 6 targeted JDBC integration tests passed**, with session-local temporary identity tables in `digital_zoo_test`. The actual copied BAT/helper passed **17 checks using the real packaged checker against temporary test tables**, **22 stubbed preflight checks**, and **10 launcher plumbing checks**; three PowerShell files parse. These cover existing Admin, no Admin, SQL/connection failure, unrecognized result, prompt ordering, masked password and exit messages. Actual account creation stayed stubbed in launcher tests; no setup ran against the current database and no permanent table or existing account changed. Eleven out-of-scope source fingerprints match, including START/STOP, Add Admin, Forgot Password and backend duplicate-guard code. Existing native databases were resumed without provisioning and safely shut down afterward. No frontend/business regression gates were unnecessarily repeated. See [preflight verification](docs/verification/first-admin-preflight.md).
+For details, see [database ownership](docs/database/ownership.md), [consistency design](docs/architecture/consistency.md) and the [system design](docs/architecture/system-design.md). Some architecture documents describe earlier proposed designs; the progress and verification reports record subsequent implementation.
 
-**Multi-Admin dashboard/first-Admin launcher: COMPLETE (8 November 2026).** Added root `INITIALIZE_FIRST_ADMIN.bat`, which calls the existing concealed-password workflow, optionally resumes only provisioned native servers, and reports blocked/failed setup. The existing backend bootstrap guard still rejects any existing Admin. Accounts & staff now offers **Add Admin** (name/email only), with server-enforced ADMIN + `user.manage`, existing encrypted delivery/status/reissue and one-use 48-hour activation. No schema migration or staff employment profile is needed for an invited Admin. Search covers names, registered emails and roles; audit actions distinguish Admin invitations/reissues/activation. Last-active-Admin deactivation/demotion and Admin `user.manage` retention remain enforced. Forgot Password, START/STOP, saved Gmail settings, keys and environment files are preserved.
+## Stage 2 zoo assistant
 
-Full backend verification passed **11 unit/API + 65 real-database integration tests**, zero failures/errors/skips, at **08:01 IST**. New six integration contracts cover rolled-back first-Admin creation/duplicate rejection, last-active-Admin protection with a pending second Admin, successful second-Admin activation/sign-in/name/email/role search, unauthorized invitations/grants, and link/reissue security. Frontend **40 tests**, typecheck and production build pass; **8 first-Admin batch checks** pass using a stub helper in a path with spaces. All automated mail stays in private test files/loopback SMTP. Read-only fingerprints confirm all **11 development identity/access/audit tables** and **14 protected-file states** unchanged. No current Admin/account/credential was used, reset or modified. Existing isolated databases were resumed without provisioning, and the unchanged STOP launcher shut down owned servers afterward. Final state: **project stopped**, no remaining verification failures. See [verification](docs/verification/multi-admin.md) and [manual demonstration](README.md#manual-multi-admin-demonstration). Stage 2 remains unauthorized.
+The AI component is a **Retrieval-Augmented Generation (RAG)** assistant. Rather than relying solely on a language model's general knowledge, it retrieves relevant, eligible zoo records and educational material before generating an answer.
 
-**Project-local Gmail startup/setup: COMPLETE (8 November 2026).** Added `scripts/Setup-ProjectGmail.ps1` with a masked App Password prompt and DPAPI current-user encryption in Git-ignored `.runtime/gmail/settings.json`. Startup preflights saved settings and supplies existing Spring Mail variables only in the backend Java child's environment. Windows User/Machine variables, `.env`, START/STOP batch files, database data, stack, first-admin and Admin Manager implementation remain unchanged. Missing setup preserves existing mail fallback; unreadable saved settings provide safe rerun instructions. **30 dummy encryption/setup/startup/isolation checks + 19 existing launcher contracts pass**; five changed/new PowerShell files parse. No real Gmail credentials, SMTP/email, application/database server startup or earlier Stage 1 gates were used/repeated. Actual Gmail activation awaits the user's locally entered App Password. See [verification](docs/verification/project-gmail.md) and [one-time setup/reset test](README.md#one-time-project-setup-and-daily-startup). Stage 2 remains outside scope.
+### How it works
 
-**SMTP invitation extension: COMPLETE.** Reused existing Spring Mail/encrypted outbox and activation tokens. Additive V012 tracks delivery channel/acceptance, leases, action linkage and activation time; no existing records/accounts were reset or deleted. Admin statuses and protected reissue UI are implemented. Full backend gate passed **11 unit/API + 59 real-DB integration tests**; frontend **34 tests**, typecheck and production build passed. Existing authentication/file fallback, real loopback SMTP acceptance/failures, mandatory TLS rejection and single-use/concurrent activation pass. Normal native startup, health/proxy, protected configuration API and development V012 migration checks pass. Admin initialization/UserAdministration, private configuration and keys remain unchanged (8 checksums). Final state: **project stopped after verification**. Gmail end-to-end sending requires operator environment credentials/recipient and was not claimed. See [SMTP verification](docs/verification/smtp-invitations.md) and [exact Gmail setup/demo](README.md#gmail-staff-invitations-for-a-college-demonstration).
+```mermaid
+flowchart LR
+    Q[Visitor question] --> E[Multilingual query embedding]
+    E --> R[Relevant source retrieval]
+    K[Published knowledge and education] --> R
+    D[Current public operational facts] --> R
+    R --> C[Context and source evidence]
+    C --> G[Gemini generation]
+    G --> V[Response and evidence checks]
+    V --> A[Answer with citations or insufficient evidence]
+```
 
-**Post-completion launcher task: COMPLETE.** Root `START_PROJECT.bat` and `STOP_PROJECT.bat` reuse the verified native configuration. Cold/repeated startup, readiness, browser opening, shutdown/repeated shutdown, port/concurrency refusal and ownership/preservation checks passed. The project is currently **stopped after launcher testing**. No Stage 1 business module, dependency, database initialization, credential/key or environment file was changed. See [launcher verification](docs/verification/project-launchers.md) and [double-click instructions](README.md#double-click-start-and-stop-windows-11).
+### AI implementation highlights
 
-**Stage 1 / Phase 10 complete. Stop here; Stage 2 is not authorized.** The previous execution stopped after the six-test document recovery batch at 01:32 IST on 7 November 2026; its earlier ten-test expiry/care/placement batch also passed. The remaining full backend gate passed at 07:51 IST: **8 unit/API + 51 integration tests, zero failures/errors/skips**. Final frontend typecheck, **26 tests** and production build passed (08:21 IST). Native HTTP, all three role dashboards, sampled real UI workflows, compact layout/logout and final documentation checks pass. Normal dev mode on 8180 was restored and rechecked; the frontend remains on 5173. Existing changes, SQL/Mongo history and credentials were preserved. No earlier phase was restarted and Docker was never used.
+- **Generation:** Google Gemini, with `gemini-3.5-flash-lite` recorded as the verified model in the project's acceptance report.
+- **Embeddings:** Multilingual E5 embeddings generated locally on CPU.
+- **Retrieval:** semantic similarity search over indexed knowledge using mean-pooled, normalized 384-dimensional embeddings and bounded candidate selection. The documented configuration uses 1,200-character chunks, 150-character overlap, top five retrieval, a 0.40 minimum similarity threshold, up to 64 chunks per source and a 512-token tokenizer. Similarity alone does not establish factual relevance.
+- **Grounding:** source quotations and citations, with checks against eligible current content and operational facts.
+- **Multilingual support:** English, Hindi and Kannada, including cross-language answers referencing original source text.
+- **Conversation context:** follow-up questions and account-scoped conversation state.
+- **Knowledge administration:** indexing, exclusion, restoration and revision-aware refresh of derived knowledge.
+- **Failure handling:** insufficient-evidence responses for unsupported questions and sanitized errors when the AI provider is unavailable.
 
-Runtime constraint confirmed on resume: native Windows only, no Docker installation/configuration/execution. Target laptop: 8 GB RAM / Intel i5. Run verification and application processes sequentially; use bounded JVM heaps and the existing databases. Read-only ownership check found the isolated native servers stopped, so resume their existing data directories without provisioning or rewriting the environment.
+The assistant uses existing database and Java infrastructure; a separate Python inference service, dedicated vector database and GPU are not required for the documented local setup. Gemini answer generation still requires network access and a configured API key.
 
-## Phase 3 verification and delivery
+### Example demonstration
 
-Implemented visitor-only registration, BCrypt passwords, signed ten-minute access JWTs, hashed rotating refresh tokens, replay/family revocation, current DB account/permission checks, HttpOnly cookie/CSRF/Origin protection, bounded authentication rate limits, logout, own profile, password change/reset, staff invitation/activation, account status, role/permission APIs, first-admin initialization, audit records and role-specific account workspaces. Frontend pages call actual APIs; access tokens stay in memory and private query caches are cleared across account changes.
+After publishing and indexing appropriate demo content, ask questions such as:
 
-V002 adds SQL identity/access/session/action-token/audit/encrypted-mail-outbox tables and the permission catalog, preserving V001 technical metadata and all Mongo collections. New source is under backend `auth`, `security`, `user`, `audit`, `common` and frontend `modules/auth`. Existing security, provider/router and persistence scanning were extended, not recreated. JWT/mail libraries are the only new backend support dependencies. No frontend packages were reinstalled.
+| Language | Example |
+| --- | --- |
+| English | Tell me about elephants. |
+| English (follow-up) | What do they eat? |
+| Hindi | हाथी क्या खाते हैं? |
+| Kannada | ಆನೆಗಳು ಏನು ತಿನ್ನುತ್ತವೆ? |
 
-Executed Maven Wrapper `-Pintegration verify`: **7 unit/API tests and 18 integration tests; zero failures/errors/skips**. Executed frontend typecheck, tests (**14 passed**) and production build. Logs: ignored `.runtime/dependencies/phase3-unit.log` and `phase3-integration.log`; generated JUnit reports under backend/target. Tests include duplicate/privilege-injection registration, wrong/expired/tampered credentials, real file-mail reset and activation, one-use/expired links, concurrent refresh/replay, session revocation, ownership, staff restrictions, deactivation and last-admin protection.
+An unsupported query, such as opening hours when no approved source provides them, should produce an insufficient-evidence response rather than an invented fact.
 
-Development delivery is a private file mail sink, explicitly not external email; SMTP awaits real configuration. Real first-admin credentials are chosen by the user through `Initialize-FirstAdmin.ps1`, with no hardcoded login. Native auth keys were generated once in ignored private configuration. See docs/operations/authentication.md. Nonblocking Zod comment-annotation build warnings remain. Known legacy Spring support limitations from Phase 2 are unchanged. No unrelated service/database was reset; test fixtures are confined to the existing test schema. Actual operational dashboards and the remaining modules follow in Phases 4–9.
+See the [assistant setup guide](docs/operations/stage-2-assistant.md) and [live API acceptance report](docs/verification/stage-2-provider-integration.md).
 
-## Phase 4 verification and delivery
+## Technology Stack
 
-Completed species and animal records, enclosure rules and normalized map landmarks, capacity-safe placements, placement history, archival, staff profiles/responsibilities/shifts/attendance, public animal pages, human-authored multilingual Mongo content, bounded safe image uploads and actual QR images. Clinical care fields remain private. SQL outbox supports per-stream revisions, request fingerprints, expiring leases, bounded retry, failed-job retry and seven-day completed payload retention. SQL visibility gates protect archived content while Mongo delivery is pending.
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite |
+| Backend | Java 21, Spring Boot 3.5.16, REST APIs, JPA and MongoDB integration |
+| Persistence | MySQL 8.4, MongoDB 8.2, Flyway |
+| AI and NLP | RAG, Gemini API, multilingual E5 embeddings |
+| Real-time and integration | WebSocket, STOMP, SMTP, REST APIs, Swagger |
+| Testing | JUnit 5.12.2, backend/API and integration tests, frontend tests, PowerShell checks |
+| Development | Maven Wrapper, npm, Git, GitHub, PowerShell and Windows launch scripts |
 
-V003 initially stopped on a reserved MySQL column name after creating species. The corrected failed-only migration was repaired in the dedicated test schema without dropping tables or data; V003–V005 now validate. Existing Phase 2 metadata and Mongo validators were preserved. ZXing 3.5.4 is the only added dependency in this phase (https://github.com/zxing/zxing/releases/tag/zxing-3.5.4).
+Exact dependency versions are maintained in [`backend/pom.xml`](backend/pom.xml) and [`frontend/package.json`](frontend/package.json).
 
-Verification: 7 unit/API + 25 integration tests, zero failures/errors/skips; frontend 14 tests, typecheck and production build. Evidence: .runtime/dependencies/phase4-complete.log and generated JUnit reports. Tests cover competing final enclosure space, stale updates, invalid species, history retention, assignment-scoped access, private public DTOs, real uploads, executable upload rejection, Mongo revision/validator compatibility, rollback-before-enqueue and expired-lease replay. Development schema business migrations apply on the next normal backend startup; current runtime tests use only the existing test schema.
+## Security and Engineering Practices
 
-## Phase 5 verification and delivery
+The codebase is designed around the following engineering concerns:
 
-V006 adds clinical records, vaccination/weight observations, veterinary visits, treatment plans, prescriptions and dose schedules/administrations, recurring feeding schedules/occurrences/logs, a common food/medicine/supply inventory catalog, FEFO batches and immutable stock journal, and persisted operational reminders. The shared inventory catalog extends the planned medicine batching rules to food and supplies without competing totals. All authoritative care and stock data remains in MySQL. Private clinical scans support JPEG/PNG; PDFs are deliberately rejected until a suitable document validation policy is added. No AI processing is used.
+- Role-based and resource-level authorization, with controlled administrator initialization and invitations.
+- Rotating sessions, account activation, password recovery and configured trusted origins. Activation links expire after 48 hours and password reset links after 30 minutes; both are single-use.
+- Server-side input validation and access restrictions for protected records.
+- Transactional admission and inventory operations, with duplicate-use and consistency safeguards.
+- Auditable operational changes and revision-aware knowledge delivery.
+- Local credential storage separated from source control. Gemini and Gmail settings use Windows DPAPI current-user encryption in the documented setup.
+- Separate development and integration-test databases to avoid overwriting operational data during tests.
+- Resource-conscious local operation, targeting an 8 GB RAM / Intel Core i5 development machine, with configured backend heap of 384 MB and frontend Node heap of 768 MB (heap settings, not total process memory).
 
-Implemented actual clinical, stock and feeding screens. Clinical observation and animal status update together; shortages roll back care completion and all stock changes. Archival stops pending care tasks and preserves history. Scheduled feeding uses IANA zones, unique occurrence keys, a bounded upcoming horizon and recorded missed times. Low-stock/expiry/task reminders are persisted; real-time transport follows in Phase 7.
+These are implemented design measures, not a claim of completed independent penetration testing or production security certification.
 
-Verification: full regression 7 unit/API + 29 integration tests passed before two additional care contracts; final targeted care/archive run passed 9 tests (6 care + 3 catalog), with zero failures/errors/skips. Tests prove nonnegative concurrent stock, journal reconciliation, request replay, cross-animal denial, multi-batch doses, duplicate administration, shortage rollback, single concurrent feeding completion, private attachment access and expired stock rejection. Frontend: 17 tests, typecheck and production build pass. Logs: phase5-complete.log, phase5-care.log, phase5-gate.log under .runtime/dependencies. Full expanded suite will run at subsequent gates.
+## Engineering Highlights
 
-## Phase 6 verification and delivery
+| Challenge | Design approach |
+| --- | --- |
+| Consistent operational records | Relational ownership, capacity-safe movements and admissions, and an immutable stock journal. |
+| Flexible multilingual educational content | Separate MongoDB ownership with controlled document revisions and recoverable cross-database delivery. |
+| Trustworthy AI answers | Published evidence, current structured facts, citations, revision-aware indexing and insufficient-evidence handling. |
+| Secure onboarding | First-Admin guard, permission-aware invitations, single-use activation links and protection of the last active administrator. |
+| Low-resource development | Native startup/shutdown orchestration, readiness checks, CPU embeddings and bounded runtime settings. |
 
-V007 adds admission categories, configured visit days, price-snapshot person tickets, booking counters, actual CASH collection/refund entries, ticket verification history, events and visitor registrations. Bookings reserve person capacity under a day lock and remain PENDING until actual collection, except genuinely free totals. Cancellation checks cutoff and unused tickets, releases capacity once, and leaves paid cancellations REFUND_PENDING until an actual recorded refund. QR contains a version, ticket UUID, date, key ID and HMAC signature, without PII or auth credentials; signing uses a separately generated private key. Historical verification keys are configurable and must be retained while tickets require them.
+## Repository Structure
 
-Public home, admission selection, booking/history/QR downloads, cashier ledger, gate validation, event pages and registration/attendee workspaces call actual APIs. No payment provider was installed. Gate supports keyboard QR readers or signed payload entry. Booking and cash-entry retries retain an operation key until acknowledged.
+```text
+AI-Powered-Digital-Zoo/
+├── backend/                 # Spring Boot application
+│   ├── src/main/java/       # Feature services, APIs and security
+│   ├── src/main/resources/  # Configuration and SQL migrations
+│   ├── src/test/            # Backend and integration tests
+│   └── pom.xml
+├── frontend/                # React and TypeScript application
+│   ├── src/modules/         # Feature-oriented UI modules
+│   ├── src/components/      # Shared UI components
+│   ├── src/services/        # API communication
+│   ├── public/              # Public assets
+│   └── package.json
+├── database/                # MySQL and MongoDB setup/migrations
+├── deployment/              # Deployment-related configuration
+├── docs/                    # Design, API, operations and verification
+├── scripts/                 # Native runtime, setup and test utilities
+├── .env.example             # Environment variable template
+├── INITIALIZE_FIRST_ADMIN.bat
+├── START_PROJECT.bat
+├── STOP_PROJECT.bat
+├── PROJECT_PROGRESS.md
+└── README.md
+```
 
-Verification: full expanded regression 7 unit/API + 35 integration tests passed, followed by all 5 final admission contracts; frontend 19 tests, typecheck and build pass. Tests cover final-space booking/event races, server pricing/injection, ownership, request replay, actual refunds, cutoff/wrong date, invalid signature, pending payment and concurrent single entry. The first startup exposed a null optional historical-key map; fixed and verified before completion. Logs: phase6-gate.log and phase6-admission.log. No database reset or completed initialization rerun.
+## Getting Started
 
-## Phase 7 verification and delivery
+### Prerequisites
 
-V008 adds real bidirectional map walkways and persistent announcement/recipient/history/delivery tables. SVG routing uses measured configured edges with an accessibility option; disconnected nodes never produce an invented route. Map coordinates represent the zoo plan, not GPS tracking. Ordinary announcements, emergencies, targeted ticket/cash updates and persisted care/stock reminders share authorized REST history and read status. Emergency publication/resolution requires emergency.publish separately from announcement.publish.
+The verified development workflow is **native Windows**. Use native Windows setup only; do not install, configure or run Docker for this workflow, even though Docker-related configuration files are present.
 
-Native WebSocket/STOMP authenticates CONNECT with a JWT header, restricts subscriptions to the authenticated personal queue, checks current account/session state, and rejects client SEND commands. Frames carry IDs/revisions only; content is fetched through current REST authorization. SQL delivery jobs have leases, retries and deduplication; delivered_at means a server attempt, not a read receipt. Frontend reconnects and refreshes persistent history. This is a single backend/simple-broker deployment.
+| Requirement | Version / notes |
+| --- | --- |
+| Windows | Native Windows development environment |
+| Java | JDK 21 |
+| Node.js | Use the version specified in the native setup guide and `.nvmrc` |
+| npm | Use the version specified in the native setup guide |
+| MySQL | 8.4 server and client tools |
+| MongoDB | 8.2 and mongosh |
+| Maven | Provided Maven Wrapper |
+| Gemini API key | Required only for live AI generation |
+| SMTP configuration | Optional; local development mail is supported |
 
-Added only @stomp/stompjs 7.5.0, verified from npm. Installation exposed three pre-existing unversioned, uninstalled optional Rollup platform entries. Removed only those invalid lock entries; npm then added one package, preserving installed Windows dependencies. Backend: full 7 unit/API + 38 IT regression passed, then four final map/STOMP contracts passed, including unauthenticated rejection, other-user subscription rejection and prohibited client emergency publication. Frontend 21 tests, typecheck and production build pass. Evidence: phase7-gate.log and phase7-targeted.log. Expected rejected STOMP frames produce sanitized framework error lines without credentials.
+### 1. Clone the repository
 
-## Phase 8 verification and delivery
+```powershell
+git clone https://github.com/priyanshukrgupta/AI-Powered-Digital-Zoo.git
+cd AI-Powered-Digital-Zoo
+```
 
-V009 implements real visitor SOS requests, one active responder assignment, append-only response history and original visitor feedback with separate human responses. Workflow is SUBMITTED → ACKNOWLEDGED → ASSIGNED → IN_PROGRESS → RESOLVED → CLOSED. This retains the approved acknowledgement/assignment edges and adds the user's requested close step; CLOSED is terminal. Each staff transition locks the request and checks its current version, explicit grant and current assignment, with audited administrator authority. Reassignment preserves an in-progress state. Eligibility shows actual shift check-in and workload, without claiming guaranteed physical availability or automatic external contact. Coordinates snapshot the selected landmark, not live visitor location.
+### 2. Provision a new local workspace
 
-Dispatch and visitor status notifications commit with SOS actions. Recipient construction uses SQL selection without silently truncating dispatchers. Visitors cannot set status or read another visitor's case. Original feedback text is immutable; only authorized admins can append a response/change review status. No sentiment analysis or automated classification exists.
+Read the [native Windows first-installation guide](docs/operations/stage-1-windows.md) before running setup. Follow the native setup documentation for database prerequisites, runtime preparation and initial configuration before using the launchers.
 
-Gate: 7 unit/API + 43 real-database integration tests passed, zero failures/errors/skips; frontend 23 tests, typecheck and production build pass. Tests cover full SOS flow, skipped/backward/terminal/stale actions, ownership, competing assignments, private history, invalid ratings, original feedback preservation and admin-only versioned responses. Evidence: phase8-gate.log and phase8-safety.log. Browser/layout review and broader security checks remain Phase 10 work.
+A fresh clone does **not** contain the original developer's local database data, credentials, installed dependencies or encrypted AI settings. The launchers assume the initial provisioning is complete. Do not rerun initialization on an already configured workspace just to start it.
 
-## Phase 9 verification and delivery
+For configuration, consult [`.env.example`](.env.example) and [`frontend/.env.example`](frontend/.env.example). Use generated or locally supplied credentials rather than committing real secrets.
 
-Role dashboards now query actual animal/species counts, enclosure occupancy, staffing, visitor profiles, bookings, actual net cash by currency, events, SOS, inventory, assigned care work and recent activity. Notifications are fetched through their authorized API. Recharts uses actual returned values with accessible table alternatives; charts are loaded separately, reducing the initial application chunk to about 216 kB (before compression). No fabricated statistics are supplied for empty or unauthorized modules.
+### 3. Configure the AI assistant (optional)
 
-Reports cover animals, occupancy, veterinary records, treatments, feeding, inventory journal, bookings, actual cash ledger, events, SOS and feedback. Date ranges and exports are bounded; staff animal/SOS/feeding scope and module grants apply to exports too. CSV formula-leading text is escaped. Current occupancy reports explicitly identify snapshot semantics. Audit and content-delivery workspaces expose real records without secrets.
+From the provisioned project root, in PowerShell:
 
-V010 finishes maintenance work, staff certifications and shift version fields. Maintenance is assignment-scoped with explicit completion notes; certification records do not claim external verification. Shifts reject overlaps, use versioned rescheduling and preserve recorded attendance. Added account sorting, structured empty/error states, confirmations, saved-operation toasts and public announcements.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-AssistantModel.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup-ProjectGemini.ps1 -ChatModel gemini-3.5-flash-lite
+```
 
-Gate: 7 unit/API + 47 integration tests pass, zero failures/errors/skips; frontend 23 tests, typecheck and production build pass. Tests cover all report SQL paths, direct-query dashboard reconciliation, staff report isolation, CSV formula protection, maintenance transitions, private certifications, overlap and attendance/rescheduling. Evidence: phase9-gate.log and phase9-reports.log. Final security/failure-path review and actual browser verification are still outstanding.
+Supply your own Gemini key at the masked local prompt. Model access, quotas and costs depend on the provider account; check its settings before making requests. The complete [assistant guide](docs/operations/stage-2-assistant.md) covers configuration and knowledge indexing.
 
-## Phase 10 resumed checkpoint — 7 November 2026
+### 4. Run the existing workspace
 
-Preserved the full implementation. Read-only inspection confirmed native servers had stopped; resumed the already-provisioned data directories and verified existing credentials without initialization, database resets or root .env changes. Mongo cache is bounded to 0.25 GB. Java test heap is capped at 512 MB, Maven at 256 MB for verification, and frontend tests use one worker. Docker is excluded entirely by the user's current instruction.
+#### Double-click start and stop (Windows 11)
 
-Existing completed Phase 10 batches: ten expiry/care/catalog integration checks and six document-recovery checks passed. The first resumed expanded gate ran 51 ITs: 50 passed and the QR happy-path test failed because it reused a prior test day's expired booking cutoff. Corrected the fixture to create a new owned day and control BusinessClock; no previous date/cutoff was overwritten. The full rerun passed **8 unit/API + 51 ITs** at 07:51 IST. Current security audit: frontend zero known advisories; 110 backend runtime artifacts checked, with two Spring MVC advisories for unconfigured XSLT/SSE-fragment features. These support risks remain explicit in the final report.
+After provisioning, run the root launcher:
 
-Native dev startup applied only pending V002–V011 to the existing development schema and started on 8180 with a 384 MB heap. HTTP health, frontend API proxy and generated OpenAPI (120 paths/157 operations) passed. Browser acceptance used the existing test schemas and fictional accounts, with an explicit TEST banner; the single backend was restored to dev afterward. Admin login/create/logout, staff scope/denial and visitor dashboard were observed in the native VS Code browser; authenticated STOMP CONNECT/CONNECTED was recorded without abnormal transport closure. Shared reference pickers now load all bounded pages instead of silently truncating choices; three regression contracts accompany this correction. No real development administrator or fictional operational data was installed.
+```powershell
+.\START_PROJECT.bat
+```
 
-## Phase 10 final acceptance — complete, 7 November 2026
+The launcher starts the owned native services, backend and frontend and performs readiness checks. Keep its application log windows open during the session.
 
-- Final backend evidence: `.runtime/dependencies/phase10-final-backend.log`, JUnit XML reports: **8 unit/API + 51 integration tests, zero failures/errors/skips**. Both real databases and the fifteen original critical contracts are covered. No backend code changed after that passing gate.
-- Final frontend evidence: `phase10-frontend-corrections.log` (**26 tests**, typecheck) and `phase10-frontend-production.log` (**production build passed**, 217.23 kB main JS/416.87 kB deferred charts). PowerShell initially interrupted stderr warning capture; only the build was rerun with correct output capture. The two Zod comment warnings are nonblocking.
-- Browser acceptance used existing fictional test accounts: admin creation persisted; staff administration was denied; visitor feedback persisted with original text; notifications showed Live and saved Read status; map/SOS controls and compact-screen navigation/sign-out worked. Test banner distinguished fixtures. Fixed title/search sizing, hidden mobile sign-out and reference-page truncation. No default real administrator was created.
-- Restored one 384 MB development backend on 8180; Vite stays on 5173. Independent/combined DB health, readiness/liveness, Swagger, exact-origin CORS, unauthorized account denial and same-origin API proxy pass in restored LOCAL mode. The public home was visibly refreshed without the TEST banner. The temporary test backend was stopped; native data and unrelated services were preserved.
-- Current guides: [completion/architecture](docs/architecture/stage-1-report.md), [native Windows operation](docs/operations/stage-1-windows.md), [exact API inventory](docs/api/stage-1-api.md), [implemented schema](docs/database/stage-1-schema.md), [security review](docs/verification/stage-1-security.md), [backup/restore runbook](docs/database/backup-restore.md). Relative links in the eight current delivery documents and all twelve PowerShell helper syntaxes validate.
-- Remaining deployment limits: two legacy Spring MVC advisories for unconfigured features, approved Boot OSS support end, unconfigured SMTP/malware scanning/HTTPS operations, one backend/simple broker, JPEG/PNG clinical scans only, bounded CSV/reference lists, no verified coordinated restore drill or second-machine installation. MongoDB Database Tools were not found. No online payment gateway, external emergency dispatch, GPS or AI capability is claimed.
+| Service | Local address |
+| --- | --- |
+| Frontend | http://127.0.0.1:5173 |
+| Backend health | http://127.0.0.1:8180/actuator/health |
+| Swagger UI (development) | http://127.0.0.1:8180/swagger-ui/index.html |
 
-There are **no remaining failures in the required local verification gates**. Phases 1–10 are complete within the approved Stage 1 scope. All seven objectives remain intact; AI objectives remain postponed. No further implementation is pending in this execution. Stop at Stage 1.
+Stop the application using:
 
-## Native one-click startup/shutdown — complete, 7 November 2026
+```powershell
+.\STOP_PROJECT.bat
+```
 
-Created root START_PROJECT.bat/STOP_PROJECT.bat, shared scripts/Project-Lifecycle.ps1 and 19 focused ownership/readiness contracts in scripts/tests/Project-Lifecycle.Tests.ps1. Extended Start-NativeRuntime.ps1 only with opt-in ExistingOnly operation, so launchers cannot initialize missing state or rewrite configuration/environment/key files. The original first-install behavior and Stop-NativeRuntime.ps1 remain unchanged.
+These are local development URLs, not publicly hosted endpoints.
 
-Actual launcher tests passed: reuse running Phase 10 servers; refuse a foreign port and simultaneous operation; cold start existing owned databases; create separate visible backend/frontend log consoles; open default Chrome after real health/proxy readiness; repeat START with identical PIDs/windows; stop all project/log child processes; repeat STOP with all four owned ports closed. All eight protected file hashes and five unrelated Java/database process identities were preserved. No dependencies or business tests were reinstalled/rerun. README and Windows operation guide now explain double-click usage. Final state is stopped to release memory; no launcher failures remain. Stage 2 is not started.
+### First Admin and additional Admins
+
+A newly provisioned database without an administrator needs its first administrator initialized through `INITIALIZE_FIRST_ADMIN.bat` or the documented PowerShell setup. The launcher checks for an existing administrator before prompting. There is no default public administrator password. If an Admin already exists, use that account; additional administrators are invited through the authorized account-management interface. See the [administrator setup instructions](docs/operations/authentication.md).
+
+### Gmail staff invitations for a college demonstration
+
+The native setup guide describes optional Gmail configuration for activation and recovery emails. From the project root, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Setup-ProjectGmail.ps1`, supply your own credentials at the protected prompt and restart the app. Without SMTP, development messages are delivered to a private local mail sink instead. See [Gmail verification](docs/verification/project-gmail.md).
+
+## Demonstration for Reviewers
+
+Once the local environment is running, a short demonstration can showcase the application across three workflows:
+
+1. **Administration:** sign in as an administrator, add the reference demo collection, review animal records and configure an enclosure or map landmark.
+2. **Visitor experience:** register a visitor, explore animal profiles, request a booking, view the map and submit feedback or an adoption request.
+3. **AI and operational integration:** publish educational content, index it from the assistant administration interface, ask questions in different languages and compare cited information with its source.
+
+Use fictional records and dedicated demonstration accounts. Do not expose real account credentials or private records during a demonstration.
+
+## Testing and Validation
+
+The repository includes automated unit, API, database integration, frontend and native runtime checks, together with detailed evidence reports. The following are recorded results from the project verification checkpoint, not a new test run performed for this README.
+
+| Verification gate | Documented result |
+| --- | ---: |
+| Backend unit/API suite | 33 passed |
+| Isolated MySQL/MongoDB integration suite | 84 passed |
+| Targeted RAG integration tests | 3 passed |
+| Gemini configuration and startup checks | 54 passed |
+| Frontend suite | 70 passed |
+| Frontend typecheck and production build | Passed |
+
+The suites overlap and should **not** be added into a single total. The live AI acceptance report covers multilingual responses, source revision and archival, conversation isolation, unsupported queries and selected provider failure cases. Full browser and responsive acceptance remains incomplete.
+
+### Run verification locally
+
+After initial provisioning, stop the application backend and execute the documented verification steps sequentially from the project root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Invoke-Backend.ps1 -Task Verify
+Set-Location frontend
+$env:NODE_OPTIONS='--max-old-space-size=768'
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+Use the designated integration-test databases for database verification. See [native operation](docs/operations/stage-1-windows.md) and [quality audit](docs/verification/final-quality-audit.md) for prerequisites and outstanding checks.
+
+## Development Roadmap
+
+| Status | Milestone |
+| --- | --- |
+| Implemented | Core zoo operations, administration and visitor services |
+| Implemented | Multilingual RAG assistant and knowledge administration |
+| Pending verification | Complete browser, mobile/responsive and end-to-end acceptance |
+| Awaiting approval / not implemented | AI image-based species identification |
+| Awaiting approval / not implemented | AI voice/audio functionality |
+| Awaiting approval / not implemented | AI sentiment analysis of visitor feedback |
+| Future enhancement | Automated CI pipeline and production deployment |
+
+See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the maintained development history. This repository is a development project; a public live demo and production readiness are not claimed.
+
+## Known Limitations
+
+- The validated environment is a local, single-backend Windows deployment; there is no public live demo claimed.
+- Full browser/responsive acceptance, external inbox delivery, malware scanning, HTTPS operations and verified coordinated restore remain deployment checks.
+- The documented audit notes two remaining package advisories involving unconfigured features; consult the security and quality reports for details.
+- Online payment processing, GPS tracking and external emergency dispatch are not implemented. SOS supports internal staff workflows.
+- Clinical attachments accept re-encoded JPEG/PNG scans; PDF uploads are rejected. CSV exports are bounded by date and row limits.
+- The RAG assistant requires a configured provider for live generation. Image identification, voice functionality and sentiment analysis are separate, unimplemented capabilities.
+
+## Technical Documentation
+
+| Document | Contents |
+| --- | --- |
+| [Project progress](PROJECT_PROGRESS.md) | Development milestones and verification checkpoints |
+| [System design](docs/architecture/system-design.md) | Architecture, service boundaries and design rationale |
+| [Database ownership](docs/database/ownership.md) | SQL and document storage responsibilities |
+| [MySQL schema](docs/database/mysql-schema.md) | Relational database design |
+| [MongoDB design](docs/database/mongodb-design.md) | Document model and collection design |
+| [API documentation](docs/api/stage-1-api.md) | Core API contracts |
+| [Windows setup](docs/operations/stage-1-windows.md) | Installation, operation and verification |
+| [RAG assistant guide](docs/operations/stage-2-assistant.md) | AI configuration, indexing and demonstration |
+| [Live AI acceptance](docs/verification/stage-2-provider-integration.md) | Provider tests and reviewed response scenarios |
+| [Quality audit](docs/verification/final-quality-audit.md) | End-to-end evidence and outstanding coverage |
+| [Media provenance](docs/architecture/reference-media.md) | Reference image and media information |
+| [Authentication and administration](docs/operations/authentication.md) | First Admin, invitations and access management |
+| [Security review](docs/verification/stage-1-security.md) | Documented security controls and limitations |
+| [Backup and restore](docs/database/backup-restore.md) | Database recovery runbook |
+
+## Project and Repository
+
+**Repository maintainer:** [priyanshukrgupta](https://github.com/priyanshukrgupta)
+
+This project demonstrates full-stack application development, Java backend engineering, relational and document database design, API integration, practical AI/NLP, secure application design and software testing in one domain-focused system.
+
+Feedback and reproducible bug reports are welcome through [GitHub Issues](https://github.com/priyanshukrgupta/AI-Powered-Digital-Zoo/issues). Please exclude credentials and personal or confidential records from any issue or contribution.
+
+Public repository visibility alone does not establish an open-source license. See the repository for any applicable licensing terms.
