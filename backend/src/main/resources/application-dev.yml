@@ -1,0 +1,12 @@
+# Documentation is public on loopback for development only. Production keeps it disabled.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+app:
+  auth:
+    cookie-secure: false
+    # No SMTP settings: retain private file delivery. Partial SMTP settings fail
+    # visibly instead of silently treating a local file as external email.
+    mail-mode: ${AUTH_MAIL_MODE:auto}

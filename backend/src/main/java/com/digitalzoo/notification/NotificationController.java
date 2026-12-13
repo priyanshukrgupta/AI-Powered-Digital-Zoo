@@ -1,0 +1,37 @@
+package com.digitalzoo.notification;
+import com.digitalzoo.common.*;
+import com.digitalzoo.security.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.time.Instant;
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+@RestController @RequestMapping("/api/v1")
+public class NotificationController {
+ public record Save(@NotBlank @Size(max=160) String title,@NotBlank @Size(max=20000) String body,@NotNull @Pattern(regexp="GENERAL|ANIMAL|EVENT|ENCLOSURE|EMERGENCY") String type,@NotNull @Pattern(regexp="INFO|WARNING|CRITICAL") String severity,@NotNull @Pattern(regexp="PUBLIC|STAFF|ADMIN|TARGETED") String audience,@NotNull @Pattern(regexp="DRAFT|PUBLISHED|WITHDRAWN") String status,Instant expiresAt,String animalId,String enclosureId,String eventId,@Size(max=80) String requiredPermission,@NotNull @Size(max=500) Set<String> recipientIds,Long version){}
+ public record Resolve(@NotBlank @Size(max=2000) String note,@Min(1) long version){}
+ private final JdbcTemplate sql;private final NotificationService service;
+ public NotificationController(JdbcTemplate sql,NotificationService service){this.sql=sql;this.service=service;}
+ private static final String COLUMNS="SELECT n.id,n.title,n.body,n.type,n.severity,n.audience,n.status,n.published_at AS publishedAt,n.expires_at AS expiresAt,n.resolved_at AS resolvedAt,n.resolution_note AS resolutionNote,n.animal_id AS animalId,n.enclosure_id AS enclosureId,n.event_id AS eventId,n.required_permission AS requiredPermission,n.version";
+ private String scope(CurrentUser actor,List<Object> parameters){
+  parameters.add(actor.id());parameters.add(actor.roles().contains("STAFF")||actor.roles().contains("ADMIN"));parameters.add(actor.roles().contains("ADMIN"));
+  String permissions=actor.permissions().isEmpty()?"FALSE":"n.required_permission IN("+String.join(",",Collections.nCopies(actor.permissions().size(),"?"))+")";parameters.addAll(actor.permissions());
+  return " AND (n.audience='PUBLIC' OR EXISTS(SELECT 1 FROM notification_recipients r WHERE r.notification_id=n.id AND r.user_id=? AND r.scope_revision=n.version)) AND (n.audience<>'STAFF' OR ?=TRUE) AND (n.audience<>'ADMIN' OR ?=TRUE) AND (n.required_permission IS NULL OR "+permissions+")";
+ }
+ @GetMapping("/announcements") public SqlPage announcements(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return SqlPage.query(sql,COLUMNS," FROM notifications n WHERE n.audience='PUBLIC' AND n.required_permission IS NULL AND n.status='PUBLISHED' AND (n.expires_at IS NULL OR n.expires_at>UTC_TIMESTAMP(6))","n.type='EMERGENCY' AND n.resolved_at IS NULL DESC,n.published_at DESC,n.id",page,size);}
+ @GetMapping("/notifications") public SqlPage list(@AuthenticationPrincipal CurrentUser actor,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,@RequestParam(defaultValue="false") boolean history){var args=new ArrayList<Object>();args.add(actor.id());String where=" WHERE n.status='PUBLISHED'"+scope(actor,args)+(history?"":" AND (n.expires_at IS NULL OR n.expires_at>UTC_TIMESTAMP(6))");return SqlPage.query(sql,COLUMNS+",nr.read_at AS readAt", " FROM notifications n LEFT JOIN notification_recipients nr ON nr.notification_id=n.id AND nr.user_id=?"+where,"n.published_at DESC,n.id",page,size,args.toArray());}
+ @GetMapping("/notifications/{id}") public Map<String,Object> get(@PathVariable String id,@AuthenticationPrincipal CurrentUser actor){var args=new ArrayList<Object>();args.add(id);String where=" WHERE n.id=? AND n.status='PUBLISHED'"+scope(actor,args);return sql.query(COLUMNS+" FROM notifications n"+where,SqlPage.row(),args.toArray()).stream().findFirst().orElseThrow(()->ApiException.notFound("Notification"));}
+ @PostMapping("/notifications/{id}/read") @Transactional public void read(@PathVariable String id,@AuthenticationPrincipal CurrentUser actor){var notification=get(id,actor);sql.update("INSERT INTO notification_recipients(notification_id,user_id,scope_revision,read_at) VALUES(?,?,?,UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE read_at=COALESCE(read_at,UTC_TIMESTAMP(6)),scope_revision=VALUES(scope_revision)",id,actor.id(),notification.get("version"));}
+ @GetMapping("/operations/notifications") @PreAuthorize("hasAuthority('announcement.publish') or hasAuthority('emergency.publish')") public SqlPage manage(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,@RequestParam(defaultValue="") String search){if(search.length()>120)throw new ApiException(400,"INVALID_SEARCH","Search is too long");return SqlPage.query(sql,COLUMNS," FROM notifications n WHERE n.title LIKE ?","n.created_at DESC,n.id",page,size,"%"+search+"%");}
+ @GetMapping("/operations/notifications/{id}") @PreAuthorize("hasAuthority('announcement.publish') or hasAuthority('emergency.publish')") public Map<String,Object> editor(@PathVariable String id,@AuthenticationPrincipal CurrentUser actor){var row=sql.query(COLUMNS+" FROM notifications n WHERE n.id=?",SqlPage.row(),id).stream().findFirst().orElseThrow(()->ApiException.notFound("Notification"));service.publisher(actor,row.get("type").toString(),row.get("severity").toString());row.put("recipientIds",sql.queryForList("SELECT user_id FROM notification_recipients WHERE notification_id=? AND scope_revision=? LIMIT 500",String.class,id,row.get("version")));return row;}
+ @PostMapping("/operations/notifications") @PreAuthorize("hasAuthority('announcement.publish') or hasAuthority('emergency.publish')") @ResponseStatus(org.springframework.http.HttpStatus.CREATED) public Map<String,Object> create(@Valid @RequestBody Save body,@AuthenticationPrincipal CurrentUser actor){String id=service.save(null,body,actor);return editor(id,actor);}
+ @PutMapping("/operations/notifications/{id}") @PreAuthorize("hasAuthority('announcement.publish') or hasAuthority('emergency.publish')") public Map<String,Object> update(@PathVariable String id,@Valid @RequestBody Save body,@AuthenticationPrincipal CurrentUser actor){return editor(service.save(id,body,actor),actor);}
+ @PostMapping("/operations/notifications/{id}/resolve") @PreAuthorize("hasAuthority('emergency.publish')") public void resolve(@PathVariable String id,@Valid @RequestBody Resolve body,@AuthenticationPrincipal CurrentUser actor){service.resolve(id,body,actor);}
+ @GetMapping("/operations/notifications/{id}/history") @PreAuthorize("hasAuthority('announcement.publish') or hasAuthority('emergency.publish')") public SqlPage history(@PathVariable String id,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return SqlPage.query(sql,"SELECT h.id,h.action,h.note,h.occurred_at AS occurredAt,u.display_name AS actorName"," FROM notification_history h LEFT JOIN users u ON u.id=h.actor_id WHERE h.notification_id=?","h.occurred_at DESC,h.id",page,size,id);}
+ @GetMapping("/operations/notification-recipients") @PreAuthorize("hasAuthority('announcement.publish') or hasAuthority('emergency.publish')") public List<Map<String,Object>> eligible(){return sql.query("SELECT id,display_name AS name FROM users WHERE status='ACTIVE' ORDER BY display_name,id LIMIT 1000",SqlPage.row());}
+}

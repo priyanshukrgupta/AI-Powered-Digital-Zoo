@@ -1,0 +1,31 @@
+package com.digitalzoo.ticket;
+import com.digitalzoo.common.*;
+import com.digitalzoo.booking.BookingService;
+import com.digitalzoo.security.CurrentUser;
+import com.digitalzoo.audit.AuditService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+@RestController @RequestMapping("/api/v1")
+public class AdmissionConfigurationController {
+    public record Category(@NotBlank @Size(max=32) String code,@NotBlank @Size(max=100) String name,@Size(max=500) String description,@NotNull @DecimalMin("0") @Digits(integer=10,fraction=2) BigDecimal price,@NotNull @Pattern(regexp="[A-Z]{3}") String currency,boolean active,Long version) { }
+    public record Day(@NotNull LocalDate visitDate,@Min(1) @Max(1000000) int capacity,boolean bookingOpen,@NotNull Instant bookingClosesAt,@NotNull Instant cancellationCutoffAt,Long version) { }
+    private final JdbcTemplate sql;private final AuditService audit;private final BookingService service;
+    public AdmissionConfigurationController(JdbcTemplate sql,AuditService audit,BookingService service){this.sql=sql;this.audit=audit;this.service=service;}
+    @GetMapping("/ticket-categories") public SqlPage categories(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,@RequestParam(defaultValue="") String search) {return SqlPage.query(sql,"SELECT id,code,name,description,price,currency,active,version"," FROM ticket_categories WHERE active=TRUE AND name LIKE ?","name,id",page,size,"%"+search+"%");}
+    @GetMapping("/ticket-categories/{id}") public Map<String,Object> category(@PathVariable String id){return sql.query("SELECT id,code,name,description,price,currency,active,version FROM ticket_categories WHERE id=?",SqlPage.row(),id).stream().findFirst().orElseThrow(()->ApiException.notFound("Ticket category"));}
+    @PostMapping("/ticket-categories") @PreAuthorize("hasRole('ADMIN') and hasAuthority('ticket.configure')") @Transactional @ResponseStatus(org.springframework.http.HttpStatus.CREATED) public Map<String,Object> createCategory(@Valid @RequestBody Category body,@AuthenticationPrincipal CurrentUser actor){String id=UUID.randomUUID().toString();sql.update("INSERT INTO ticket_categories(id,code,name,description,price,currency,active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",id,body.code(),body.name(),body.description(),body.price(),body.currency(),body.active());audit.record(actor.id(),"TICKET_CATEGORY_CREATED","TICKET","CATEGORY",id);return category(id);}
+    @PutMapping("/ticket-categories/{id}") @PreAuthorize("hasRole('ADMIN') and hasAuthority('ticket.configure')") @Transactional public Map<String,Object> updateCategory(@PathVariable String id,@Valid @RequestBody Category body,@AuthenticationPrincipal CurrentUser actor){if(body.version()==null||sql.update("UPDATE ticket_categories SET code=?,name=?,description=?,price=?,currency=?,active=?,version=version+1,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND version=?",body.code(),body.name(),body.description(),body.price(),body.currency(),body.active(),id,body.version())!=1) throw ApiException.conflict("Category changed; reload before saving");audit.record(actor.id(),"TICKET_CATEGORY_UPDATED","TICKET","CATEGORY",id);return category(id);}
+    @GetMapping("/visit-days") public SqlPage days(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return SqlPage.query(sql,"SELECT id,visit_date AS visitDate,capacity,reserved_count AS reservedCount,capacity-reserved_count AS remainingCapacity,booking_open AS bookingOpen,booking_closes_at AS bookingClosesAt,cancellation_cutoff_at AS cancellationCutoffAt,version"," FROM zoo_visit_days WHERE visit_date>=UTC_DATE()","visit_date,id",page,size);}
+    @GetMapping("/visit-days/{id}") public Map<String,Object> day(@PathVariable String id){return sql.query("SELECT id,visit_date AS visitDate,capacity,reserved_count AS reservedCount,booking_open AS bookingOpen,booking_closes_at AS bookingClosesAt,cancellation_cutoff_at AS cancellationCutoffAt,version FROM zoo_visit_days WHERE id=?",SqlPage.row(),id).stream().findFirst().orElseThrow(()->ApiException.notFound("Visit day"));}
+    @PostMapping("/visit-days") @PreAuthorize("hasRole('ADMIN') and hasAuthority('ticket.configure')") @Transactional @ResponseStatus(org.springframework.http.HttpStatus.CREATED) public Map<String,Object> createDay(@Valid @RequestBody Day body,@AuthenticationPrincipal CurrentUser actor){String id=UUID.randomUUID().toString();sql.update("INSERT INTO zoo_visit_days(id,visit_date,capacity,booking_open,booking_closes_at,cancellation_cutoff_at) VALUES(?,?,?,?,?,?)",id,body.visitDate(),body.capacity(),body.bookingOpen(),java.sql.Timestamp.from(body.bookingClosesAt()),java.sql.Timestamp.from(body.cancellationCutoffAt()));audit.record(actor.id(),"VISIT_DAY_CREATED","TICKET","VISIT_DAY",id);return day(id);}
+    @PutMapping("/visit-days/{id}") @PreAuthorize("hasRole('ADMIN') and hasAuthority('ticket.configure')") @Transactional public Map<String,Object> updateDay(@PathVariable String id,@Valid @RequestBody Day body,@AuthenticationPrincipal CurrentUser actor){var existing=service.dayLock(id);if(!existing.get("visitDate").equals(body.visitDate())) throw ApiException.conflict("The visit date is immutable; configure a different day");if(body.capacity()<((Number)existing.get("reservedCount")).intValue()) throw ApiException.conflict("Capacity cannot be below existing reservations");if(body.version()==null||sql.update("UPDATE zoo_visit_days SET capacity=?,booking_open=?,booking_closes_at=?,cancellation_cutoff_at=?,version=version+1 WHERE id=? AND version=?",body.capacity(),body.bookingOpen(),java.sql.Timestamp.from(body.bookingClosesAt()),java.sql.Timestamp.from(body.cancellationCutoffAt()),id,body.version())!=1) throw ApiException.conflict("Visit day changed; reload before saving");audit.record(actor.id(),"VISIT_DAY_UPDATED","TICKET","VISIT_DAY",id);return day(id);}
+}

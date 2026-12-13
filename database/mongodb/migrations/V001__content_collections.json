@@ -1,0 +1,801 @@
+{
+  "version": 1,
+  "description": "Initialize content collections",
+  "collections": [
+    {
+      "name": "animal_educational_content",
+      "validator": {
+        "$and": [
+          {
+            "$jsonSchema": {
+              "bsonType": "object",
+              "additionalProperties": false,
+              "properties": {
+                "_id": {
+                  "bsonType": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "animalId": {
+                  "bsonType": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "schemaVersion": {
+                  "bsonType": "int",
+                  "enum": [
+                    1
+                  ]
+                },
+                "sourceRevision": {
+                  "bsonType": "long",
+                  "minimum": 1
+                },
+                "lifecycle": {
+                  "bsonType": "string",
+                  "enum": [
+                    "PUBLISHED",
+                    "ARCHIVED"
+                  ]
+                },
+                "isDemo": {
+                  "bsonType": "bool"
+                },
+                "createdAt": {
+                  "bsonType": "date"
+                },
+                "updatedAt": {
+                  "bsonType": "date"
+                },
+                "languages": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "en": {
+                      "bsonType": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "bsonType": "string",
+                          "minLength": 1,
+                          "maxLength": 160,
+                          "pattern": "\\S"
+                        },
+                        "description": {
+                          "bsonType": "string",
+                          "minLength": 1,
+                          "maxLength": 20000,
+                          "pattern": "\\S"
+                        },
+                        "funFacts": {
+                          "bsonType": "array",
+                          "items": {
+                            "bsonType": "string",
+                            "minLength": 1,
+                            "maxLength": 1000,
+                            "pattern": "\\S"
+                          },
+                          "minItems": 0,
+                          "maxItems": 30
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "description",
+                        "funFacts"
+                      ]
+                    },
+                    "hi": {
+                      "bsonType": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "bsonType": "string",
+                          "minLength": 1,
+                          "maxLength": 160,
+                          "pattern": "\\S"
+                        },
+                        "description": {
+                          "bsonType": "string",
+                          "minLength": 1,
+                          "maxLength": 20000,
+                          "pattern": "\\S"
+                        },
+                        "funFacts": {
+                          "bsonType": "array",
+                          "items": {
+                            "bsonType": "string",
+                            "minLength": 1,
+                            "maxLength": 1000,
+                            "pattern": "\\S"
+                          },
+                          "minItems": 0,
+                          "maxItems": 30
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "description",
+                        "funFacts"
+                      ]
+                    },
+                    "kn": {
+                      "bsonType": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "bsonType": "string",
+                          "minLength": 1,
+                          "maxLength": 160,
+                          "pattern": "\\S"
+                        },
+                        "description": {
+                          "bsonType": "string",
+                          "minLength": 1,
+                          "maxLength": 20000,
+                          "pattern": "\\S"
+                        },
+                        "funFacts": {
+                          "bsonType": "array",
+                          "items": {
+                            "bsonType": "string",
+                            "minLength": 1,
+                            "maxLength": 1000,
+                            "pattern": "\\S"
+                          },
+                          "minItems": 0,
+                          "maxItems": 30
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "description",
+                        "funFacts"
+                      ]
+                    }
+                  },
+                  "maxProperties": 3
+                },
+                "educationalSections": {
+                  "bsonType": "array",
+                  "items": {
+                    "bsonType": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "bsonType": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                      },
+                      "translations": {
+                        "bsonType": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "en": {
+                            "bsonType": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "heading": {
+                                "bsonType": "string",
+                                "minLength": 1,
+                                "maxLength": 160,
+                                "pattern": "\\S"
+                              },
+                              "body": {
+                                "bsonType": "string",
+                                "minLength": 1,
+                                "maxLength": 10000,
+                                "pattern": "\\S"
+                              }
+                            },
+                            "required": [
+                              "heading",
+                              "body"
+                            ]
+                          },
+                          "hi": {
+                            "bsonType": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "heading": {
+                                "bsonType": "string",
+                                "minLength": 1,
+                                "maxLength": 160,
+                                "pattern": "\\S"
+                              },
+                              "body": {
+                                "bsonType": "string",
+                                "minLength": 1,
+                                "maxLength": 10000,
+                                "pattern": "\\S"
+                              }
+                            },
+                            "required": [
+                              "heading",
+                              "body"
+                            ]
+                          },
+                          "kn": {
+                            "bsonType": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "heading": {
+                                "bsonType": "string",
+                                "minLength": 1,
+                                "maxLength": 160,
+                                "pattern": "\\S"
+                              },
+                              "body": {
+                                "bsonType": "string",
+                                "minLength": 1,
+                                "maxLength": 10000,
+                                "pattern": "\\S"
+                              }
+                            },
+                            "required": [
+                              "heading",
+                              "body"
+                            ]
+                          }
+                        },
+                        "maxProperties": 3,
+                        "minProperties": 1
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "translations"
+                    ]
+                  },
+                  "minItems": 0,
+                  "maxItems": 30
+                },
+                "sourceNotes": {
+                  "bsonType": "string",
+                  "minLength": 0,
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "_id",
+                "animalId",
+                "schemaVersion",
+                "sourceRevision",
+                "lifecycle",
+                "isDemo",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "$expr": {
+              "$eq": [
+                "$_id",
+                "$animalId"
+              ]
+            }
+          },
+          {
+            "$or": [
+              {
+                "lifecycle": "ARCHIVED"
+              },
+              {
+                "lifecycle": "PUBLISHED",
+                "languages.en": {
+                  "$exists": true
+                }
+              }
+            ]
+          },
+          {
+            "$expr": {
+              "$gte": [
+                "$updatedAt",
+                "$createdAt"
+              ]
+            }
+          }
+        ]
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "name": "ix_education_lifecycle_updated",
+          "key": {
+            "lifecycle": 1,
+            "updatedAt": -1
+          }
+        }
+      ]
+    },
+    {
+      "name": "animal_media_metadata",
+      "validator": {
+        "$and": [
+          {
+            "$jsonSchema": {
+              "bsonType": "object",
+              "additionalProperties": false,
+              "properties": {
+                "_id": {
+                  "bsonType": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "animalId": {
+                  "bsonType": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "schemaVersion": {
+                  "bsonType": "int",
+                  "enum": [
+                    1
+                  ]
+                },
+                "sourceRevision": {
+                  "bsonType": "long",
+                  "minimum": 1
+                },
+                "lifecycle": {
+                  "bsonType": "string",
+                  "enum": [
+                    "PUBLISHED",
+                    "ARCHIVED"
+                  ]
+                },
+                "isDemo": {
+                  "bsonType": "bool"
+                },
+                "createdAt": {
+                  "bsonType": "date"
+                },
+                "updatedAt": {
+                  "bsonType": "date"
+                },
+                "captions": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "en": {
+                      "bsonType": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    "hi": {
+                      "bsonType": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    "kn": {
+                      "bsonType": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    }
+                  },
+                  "maxProperties": 3
+                },
+                "altText": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "en": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "pattern": "\\S"
+                    },
+                    "hi": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "pattern": "\\S"
+                    },
+                    "kn": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "maxProperties": 3
+                },
+                "credits": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "creator": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "license": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "maxLength": 300,
+                      "pattern": "\\S"
+                    },
+                    "sourceUrl": {
+                      "bsonType": "string",
+                      "minLength": 0,
+                      "maxLength": 2000
+                    }
+                  }
+                },
+                "focalPoint": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "bsonType": [
+                        "double",
+                        "int",
+                        "long",
+                        "decimal"
+                      ],
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y": {
+                      "bsonType": [
+                        "double",
+                        "int",
+                        "long",
+                        "decimal"
+                      ],
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ]
+                }
+              },
+              "required": [
+                "_id",
+                "animalId",
+                "schemaVersion",
+                "sourceRevision",
+                "lifecycle",
+                "isDemo",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "$expr": {
+              "$gte": [
+                "$updatedAt",
+                "$createdAt"
+              ]
+            }
+          }
+        ]
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "name": "ix_media_animal_lifecycle",
+          "key": {
+            "animalId": 1,
+            "lifecycle": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "zoo_knowledge_documents",
+      "validator": {
+        "$and": [
+          {
+            "$jsonSchema": {
+              "bsonType": "object",
+              "additionalProperties": false,
+              "properties": {
+                "_id": {
+                  "bsonType": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "schemaVersion": {
+                  "bsonType": "int",
+                  "enum": [
+                    1
+                  ]
+                },
+                "documentRevision": {
+                  "bsonType": "int",
+                  "minimum": 1
+                },
+                "status": {
+                  "bsonType": "string",
+                  "enum": [
+                    "DRAFT",
+                    "PUBLISHED",
+                    "ARCHIVED"
+                  ]
+                },
+                "language": {
+                  "bsonType": "string",
+                  "enum": [
+                    "en",
+                    "hi",
+                    "kn"
+                  ]
+                },
+                "title": {
+                  "bsonType": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "\\S"
+                },
+                "documentType": {
+                  "bsonType": "string",
+                  "enum": [
+                    "POLICY",
+                    "VISITOR_GUIDE",
+                    "EDUCATION",
+                    "FAQ"
+                  ]
+                },
+                "sections": {
+                  "bsonType": "array",
+                  "items": {
+                    "bsonType": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "bsonType": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                      },
+                      "heading": {
+                        "bsonType": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "\\S"
+                      },
+                      "body": {
+                        "bsonType": "string",
+                        "minLength": 1,
+                        "maxLength": 20000,
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "heading",
+                      "body"
+                    ]
+                  },
+                  "minItems": 0,
+                  "maxItems": 100
+                },
+                "tags": {
+                  "bsonType": "array",
+                  "items": {
+                    "bsonType": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "\\S"
+                  },
+                  "minItems": 0,
+                  "maxItems": 30,
+                  "uniqueItems": true
+                },
+                "source": {
+                  "bsonType": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "bsonType": "string",
+                      "enum": [
+                        "CURATED",
+                        "FILE",
+                        "URL"
+                      ]
+                    },
+                    "reference": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "maxLength": 1000,
+                      "pattern": "\\S"
+                    },
+                    "checksum": {
+                      "bsonType": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "reference",
+                    "checksum"
+                  ]
+                },
+                "visibility": {
+                  "bsonType": "string",
+                  "enum": [
+                    "PUBLIC",
+                    "INTERNAL"
+                  ]
+                },
+                "isDemo": {
+                  "bsonType": "bool"
+                },
+                "createdAt": {
+                  "bsonType": "date"
+                },
+                "updatedAt": {
+                  "bsonType": "date"
+                }
+              },
+              "required": [
+                "_id",
+                "schemaVersion",
+                "documentRevision",
+                "status",
+                "language",
+                "title",
+                "documentType",
+                "sections",
+                "source",
+                "visibility",
+                "isDemo",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "$or": [
+              {
+                "status": {
+                  "$in": [
+                    "DRAFT",
+                    "ARCHIVED"
+                  ]
+                }
+              },
+              {
+                "status": "PUBLISHED",
+                "sections.0": {
+                  "$exists": true
+                }
+              }
+            ]
+          },
+          {
+            "$expr": {
+              "$gte": [
+                "$updatedAt",
+                "$createdAt"
+              ]
+            }
+          }
+        ]
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "name": "ix_knowledge_publication_language_updated",
+          "key": {
+            "status": 1,
+            "visibility": 1,
+            "language": 1,
+            "updatedAt": -1
+          }
+        },
+        {
+          "name": "uq_knowledge_source_language_revision",
+          "key": {
+            "source.reference": 1,
+            "language": 1,
+            "documentRevision": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zoo_knowledge_chunks",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "additionalProperties": false,
+          "properties": {
+            "_id": {
+              "bsonType": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "documentId": {
+              "bsonType": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "schemaVersion": {
+              "bsonType": "int",
+              "enum": [
+                1
+              ]
+            },
+            "documentRevision": {
+              "bsonType": "int",
+              "minimum": 1
+            },
+            "language": {
+              "bsonType": "string",
+              "enum": [
+                "en",
+                "hi",
+                "kn"
+              ]
+            },
+            "ordinal": {
+              "bsonType": "int",
+              "minimum": 0
+            },
+            "text": {
+              "bsonType": "string",
+              "minLength": 1,
+              "maxLength": 16000,
+              "pattern": "\\S"
+            },
+            "sectionKeys": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "\\S"
+              },
+              "minItems": 0,
+              "maxItems": 30,
+              "uniqueItems": true
+            },
+            "checksum": {
+              "bsonType": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "createdAt": {
+              "bsonType": "date"
+            }
+          },
+          "required": [
+            "_id",
+            "documentId",
+            "schemaVersion",
+            "documentRevision",
+            "language",
+            "ordinal",
+            "text",
+            "sectionKeys",
+            "checksum",
+            "createdAt"
+          ]
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "name": "uq_chunks_document_revision_language_ordinal",
+          "key": {
+            "documentId": 1,
+            "documentRevision": 1,
+            "language": 1,
+            "ordinal": 1
+          },
+          "unique": true
+        },
+        {
+          "name": "ix_chunks_document_revision",
+          "key": {
+            "documentId": 1,
+            "documentRevision": 1
+          }
+        }
+      ]
+    }
+  ]
+}

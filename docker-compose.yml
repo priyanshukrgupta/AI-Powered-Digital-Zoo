@@ -1,0 +1,100 @@
+name: digital-zoo
+
+services:
+  mysql:
+    image: mysql:8.4.13@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a local random root password}
+      ZOO_DB: ${MYSQL_DATABASE:-digital_zoo}
+      ZOO_APP_USER: ${MYSQL_USER:-digital_zoo_app}
+      ZOO_APP_PASSWORD: ${MYSQL_PASSWORD:?Set the application password}
+      ZOO_MIGRATION_USER: ${MYSQL_MIGRATION_USER:-digital_zoo_migrator}
+      ZOO_MIGRATION_PASSWORD: ${MYSQL_MIGRATION_PASSWORD:?Set the migration password}
+      ZOO_TEST_DB: ${TEST_MYSQL_DATABASE:-digital_zoo_test}
+      ZOO_TEST_APP_USER: ${TEST_MYSQL_USER:-digital_zoo_test_app}
+      ZOO_TEST_APP_PASSWORD: ${TEST_MYSQL_PASSWORD:?Set the test application password}
+      ZOO_TEST_MIGRATION_USER: ${TEST_MYSQL_MIGRATION_USER:-digital_zoo_test_migrator}
+      ZOO_TEST_MIGRATION_PASSWORD: ${TEST_MYSQL_MIGRATION_PASSWORD:?Set the test migration password}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--local-infile=OFF", "--mysqlx=OFF"]
+    ports: ["127.0.0.1:3307:3306"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/mysql/docker-init.sh:/docker-entrypoint-initdb.d/010-zoo.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$ZOO_APP_PASSWORD\" mysql --protocol=TCP -h127.0.0.1 -u\"$$ZOO_APP_USER\" --database=\"$$ZOO_DB\" --silent --skip-column-names --execute='SELECT 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:8.2.12@sha256:e0ce8c35124d4a9f9785532d1f268f39e9728ffa1cb38f46fa482436424c4bd3
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?Set the Mongo administrator username}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Set the Mongo administrator password}
+      ZOO_DB: ${MONGODB_DATABASE:-digital_zoo_content}
+      ZOO_APP_PASSWORD: ${MONGODB_APP_PASSWORD:?Set the Mongo application password}
+      ZOO_MIGRATION_PASSWORD: ${MONGODB_MIGRATION_PASSWORD:?Set the Mongo migration password}
+      ZOO_TEST_DB: ${TEST_MONGODB_DATABASE:-digital_zoo_content_test}
+      ZOO_TEST_APP_PASSWORD: ${TEST_MONGODB_APP_PASSWORD:?Set the test Mongo application password}
+      ZOO_TEST_MIGRATION_PASSWORD: ${TEST_MONGODB_MIGRATION_PASSWORD:?Set the test Mongo migration password}
+    ports: ["127.0.0.1:27018:27017"]
+    volumes:
+      - mongodb_data:/data/db
+      - ./database/mongodb/docker-init.js:/docker-entrypoint-initdb.d/010-zoo.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--norc", "--eval", "quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  mongo-migrate:
+    image: mongo:8.2.12@sha256:e0ce8c35124d4a9f9785532d1f268f39e9728ffa1cb38f46fa482436424c4bd3
+    depends_on:
+      mongodb: {condition: service_healthy}
+    working_dir: /workspace
+    environment:
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-digital_zoo_content}
+      MONGODB_MIGRATION_URI: mongodb://digital_zoo_migrator:${MONGODB_MIGRATION_PASSWORD:?Set the Mongo migration password}@mongodb:27017/${MONGODB_DATABASE:-digital_zoo_content}?authSource=${MONGODB_DATABASE:-digital_zoo_content}
+    volumes: ["./database/mongodb:/workspace/database/mongodb:ro"]
+    entrypoint: ["mongosh", "--nodb", "--norc", "--quiet", "--file", "database/mongodb/migrate.js"]
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: deployment/backend.Dockerfile
+    depends_on:
+      mysql: {condition: service_healthy}
+      mongo-migrate: {condition: service_completed_successfully}
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 8080
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-digital_zoo}
+      MYSQL_USER: ${MYSQL_USER:-digital_zoo_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set the application password}
+      MYSQL_MIGRATION_USER: ${MYSQL_MIGRATION_USER:-digital_zoo_migrator}
+      MYSQL_MIGRATION_PASSWORD: ${MYSQL_MIGRATION_PASSWORD:?Set the migration password}
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-digital_zoo_content}
+      MONGODB_URI: mongodb://digital_zoo_app:${MONGODB_APP_PASSWORD:?Set the Mongo application password}@mongodb:27017/${MONGODB_DATABASE:-digital_zoo_content}?authSource=${MONGODB_DATABASE:-digital_zoo_content}
+      CORS_ALLOWED_ORIGINS: http://localhost:8081,http://127.0.0.1:8081
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deployment/frontend.Dockerfile
+    depends_on: [backend]
+    ports: ["127.0.0.1:8081:80"]
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  mongodb_data:

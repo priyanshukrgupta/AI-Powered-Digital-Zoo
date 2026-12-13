@@ -1,0 +1,32 @@
+# Local configuration and runtime secrets
+.env
+.env.*
+!.env.example
+.runtime/
+.local/
+*.pem
+*.key
+*.p12
+*.jks
+
+# Build outputs
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# Editors / host files
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+.DS_Store
+
+# Persistent local data and uploads
+data/
+uploads/
+backups/

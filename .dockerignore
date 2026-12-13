@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+.runtime
+.local
+**/node_modules
+**/target
+**/dist
+**/coverage
+**/*.log
+uploads
+backups
