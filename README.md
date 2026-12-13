@@ -1,166 +1,339 @@
 # AI-Powered Digital Zoo
 
-**Stage 1 is complete for native local development.** The visitor-experience extension ports the supplied reference project's useful Stage 1 features into the existing application. See [current progress](PROJECT_PROGRESS.md), the [reference comparison](docs/architecture/reference-feature-review.md) and [verification](docs/verification/reference-experience.md). The approved stack remains Java 21, Spring Boot **3.5.16**, JUnit **5.12.2**, React/TypeScript/Vite, MySQL 8.4 and MongoDB 8.2.
+**Full-stack zoo management and visitor experience platform with a multilingual, retrieval-augmented AI assistant.**
 
-Stage 2 saved-key startup and reviewed live English/Hindi/Kannada API acceptance passed with **`gemini-3.5-flash-lite`**. Verification includes **33 unit/API tests, 84 isolated integration tests, 3 targeted RAG integration tests, 54 Gemini security/startup checks and 70 frontend tests**, plus focused final checks, typecheck, builds and packaging. These gates overlap; counts are not additive. See [the final evidence and changed-file report](docs/verification/stage-2-provider-integration.md). Browser presentation checks remain manual because the browser host is unavailable. Existing data/configuration are preserved and the project is **Stopped**. The earlier [full-project QA audit](docs/verification/final-quality-audit.md) retains its separate coverage gaps.
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](backend/pom.xml)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
+[![React](https://img.shields.io/badge/React-UI-087EA4?logo=react&logoColor=white)](frontend/package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Frontend-3178C6?logo=typescript&logoColor=white)](frontend/package.json)
+[![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)](database/mysql)
+[![MongoDB](https://img.shields.io/badge/MongoDB-8.2-47A248?logo=mongodb&logoColor=white)](database/mongodb)
+[![AI](https://img.shields.io/badge/AI-RAG%20%2B%20Gemini-6750A4)](docs/operations/stage-2-assistant.md)
+[![Status](https://img.shields.io/badge/Status-Active%20development-amber)](PROJECT_PROGRESS.md)
 
-**Native Windows only. Docker must not be installed, configured, executed or used.** Operating defaults target an 8 GB RAM / Intel i5 laptop. The Stage 2 RAG assistant is implemented behind explicit provider configuration. AI identification, voice and sentiment analysis await separate approval.
+[Overview](#overview) · [Features](#key-features) · [Architecture](#system-architecture) · [AI assistant](#stage-2-zoo-assistant) · [Technology stack](#technology-stack) · [Setup](#getting-started) · [Testing](#testing-and-validation) · [Roadmap](#development-roadmap)
+
+## Overview
+
+AI-Powered Digital Zoo is a software engineering project that brings zoo administration, animal welfare operations and digital visitor services into a single web application. It connects day-to-day operational records with a public discovery experience and a conversational AI interface for accessing reviewed zoo knowledge.
+
+The application addresses a practical problem: animal care, staff coordination, admission, visitor communication and educational information often need different workflows but must share reliable data. The project models these workflows with distinct user permissions, transactional business operations, flexible multilingual content and a modular backend.
+
+**Project status:** Stage 1 is complete for native local development; the Stage 2 RAG assistant is implemented behind explicit provider configuration. Selected live AI API scenarios and automated tests have been completed. Broader browser acceptance, production deployment and additional AI capabilities remain future work. See the [development checkpoint](PROJECT_PROGRESS.md) for the detailed status.
+
+## Key Features
+
+### Zoo administration and animal care
+
+| Module | Capabilities |
+| --- | --- |
+| Animal and species management | Maintain animal identities, species records, educational profiles and media. |
+| Enclosure management | Manage habitats, animal placements, movement history and maintenance. |
+| Staff operations | Manage staff accounts, assignments, shifts, attendance and certifications. |
+| Clinical care | Track private clinical records, scans, treatments and explicit medication doses. |
+| Feeding | Manage recurring feeding activities. |
+| Inventory | Track stock, batches, expiry and inventory transactions. |
+| Reporting | Review operational dashboards, run reports and export supported reports as CSV. |
+
+### Visitor services
+
+| Module | Capabilities |
+| --- | --- |
+| Ticket booking | Reserve admission, manage bookings and use individually signed QR tickets. |
+| Admission operations | Record gate payments and refunds; verify tickets at entry. Payments are recorded manually, not processed by an online payment gateway. |
+| Animal discovery | Browse animal information, photos, educational content, origin atlas and available videos. |
+| Events | Discover events and register for available places. |
+| Interactive zoo map | Explore landmarks and walking routes; authorized staff can configure map positions and walkway details. |
+| Symbolic adoption | Submit adoption requests, track approval and access certificates. |
+| Visitor engagement | Save favourites, provide feedback and receive announcements. |
+| Emergency assistance | Submit SOS requests and support authorized staff response workflows. |
+
+### Communication and access management
+
+- Public visitor registration, sign-in, account activation and password recovery.
+- Administrator and staff invitations with permission-aware workflows.
+- Real-time notifications through WebSocket/STOMP and persistent notification history.
+- SMTP integration for email delivery, with a private local delivery option for development.
+- Audit trails for important administrative and operational actions.
+
+## User Roles
+
+| Role | Typical responsibilities |
+| --- | --- |
+| Public user | Explore published zoo information, animals, events and maps. |
+| Visitor | Manage personal bookings, tickets, favourites, adoption requests, feedback and SOS cases; use the zoo assistant when configured. |
+| Staff | Perform operational work according to assigned permissions and resources. |
+| Administrator | Manage accounts, permissions, zoo records, announcements, reports and assistant knowledge. |
+
+Access is enforced by the backend. A staff designation alone does not automatically grant unrestricted access to operational or clinical records.
+
+## System Architecture
+
+The application uses a React single-page frontend, a modular Spring Boot backend and two complementary databases. The diagram below is a high-level view of the principal components, rather than a deployment or network topology.
+
+```mermaid
+flowchart TB
+    U[Public users / Visitors / Staff / Administrators]
+    F[React + TypeScript frontend]
+    A[Spring Boot REST API]
+    S[Feature services and authorization]
+    W[WebSocket / STOMP]
+    SQL[(MySQL operational data)]
+    M[(MongoDB knowledge and content)]
+    R[RAG retrieval service]
+    E[Local multilingual E5 embeddings]
+    G[Google Gemini API]
+    L[Local file storage]
+    MAIL[SMTP / development mail]
+    U --> F
+    F -->|REST| A
+    F <-->|Real-time events| W
+    A --> S
+    S --> SQL
+    S --> M
+    S --> L
+    S --> MAIL
+    S --> W
+    S --> R
+    R --> SQL
+    R --> M
+    R --> E
+    R --> G
+```
+
+### Database design
+
+The persistence layer uses a deliberate separation of responsibilities:
+
+| Component | Responsibility |
+| --- | --- |
+| MySQL | Authoritative relational data for identity, access, animal operations, staff, bookings, finance records, events, safety and audit history. |
+| MongoDB | Flexible educational content, language-specific documents, knowledge sources and associated document metadata. |
+| Local filesystem | Media and private attachments managed by the backend. |
+| Flyway | Version-controlled relational schema migrations. |
+
+Operational data that requires consistency remains in MySQL. Document delivery uses durable, revision-aware processing to coordinate changes with MongoDB. Pending or failed delivery is visible and recoverable; no distributed atomic transaction is claimed. The browser communicates through the application API rather than connecting directly to either database.
+
+For details, see [database ownership](docs/database/ownership.md), [consistency design](docs/architecture/consistency.md) and the [system design](docs/architecture/system-design.md). Some architecture documents describe earlier proposed designs; the progress and verification reports record subsequent implementation.
 
 ## Stage 2 zoo assistant
 
-The existing `/assistant` and `/admin/assistant` workflows now support **local multilingual E5 CPU embeddings** and Google's **Gemini Chat Completions** endpoint. Existing accounts, authored content, MySQL/MongoDB ownership and native launchers are preserved. No Python service, GPU runtime or new vector database is needed. Backend heap stays 384 MB and frontend Node stays 768 MB.
+The AI component is a **Retrieval-Augmented Generation (RAG)** assistant. Rather than relying solely on a language model's general knowledge, it retrieves relevant, eligible zoo records and educational material before generating an answer.
 
-The verified saved model is **`gemini-3.5-flash-lite`**. The requested 2.5 model returned HTTP 404 for this account; Google's [notice](https://aistudio.google.com/docs/models/gemini-2.5-flash) restricts it to existing API users until 1 December 2026. Flash-Lite was explicitly selected without re-entering or changing the encrypted key. Use a project without linked billing and check its active [free quota/pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite). No billing or paid service was enabled.
+### How it works
 
-**This checkout's model and saved key are already configured. Daily use needs only START/STOP.** The following commands are for first-time preparation or deliberate configuration changes. Install the pinned, checksum-verified model once if missing:
+```mermaid
+flowchart LR
+    Q[Visitor question] --> E[Multilingual query embedding]
+    E --> R[Relevant source retrieval]
+    K[Published knowledge and education] --> R
+    D[Current public operational facts] --> R
+    R --> C[Context and source evidence]
+    C --> G[Gemini generation]
+    G --> V[Response and evidence checks]
+    V --> A[Answer with citations or insufficient evidence]
+```
+
+### AI implementation highlights
+
+- **Generation:** Google Gemini, with `gemini-3.5-flash-lite` recorded as the verified model in the project's acceptance report.
+- **Embeddings:** Multilingual E5 embeddings generated locally on CPU.
+- **Retrieval:** semantic similarity search over indexed knowledge using mean-pooled, normalized 384-dimensional embeddings and bounded candidate selection. The documented configuration uses 1,200-character chunks, 150-character overlap, top five retrieval, a 0.40 minimum similarity threshold, up to 64 chunks per source and a 512-token tokenizer. Similarity alone does not establish factual relevance.
+- **Grounding:** source quotations and citations, with checks against eligible current content and operational facts.
+- **Multilingual support:** English, Hindi and Kannada, including cross-language answers referencing original source text.
+- **Conversation context:** follow-up questions and account-scoped conversation state.
+- **Knowledge administration:** indexing, exclusion, restoration and revision-aware refresh of derived knowledge.
+- **Failure handling:** insufficient-evidence responses for unsupported questions and sanitized errors when the AI provider is unavailable.
+
+The assistant uses existing database and Java infrastructure; a separate Python inference service, dedicated vector database and GPU are not required for the documented local setup. Gemini answer generation still requires network access and a configured API key.
+
+### Example demonstration
+
+After publishing and indexing appropriate demo content, ask questions such as:
+
+| Language | Example |
+| --- | --- |
+| English | Tell me about elephants. |
+| English (follow-up) | What do they eat? |
+| Hindi | हाथी क्या खाते हैं? |
+| Kannada | ಆನೆಗಳು ಏನು ತಿನ್ನುತ್ತವೆ? |
+
+An unsupported query, such as opening hours when no approved source provides them, should produce an insufficient-evidence response rather than an invented fact.
+
+See the [assistant setup guide](docs/operations/stage-2-assistant.md) and [live API acceptance report](docs/verification/stage-2-provider-integration.md).
+
+## Technology Stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite |
+| Backend | Java 21, Spring Boot 3.5.16, REST APIs, JPA and MongoDB integration |
+| Persistence | MySQL 8.4, MongoDB 8.2, Flyway |
+| AI and NLP | RAG, Gemini API, multilingual E5 embeddings |
+| Real-time and integration | WebSocket, STOMP, SMTP, REST APIs, Swagger |
+| Testing | JUnit 5.12.2, backend/API and integration tests, frontend tests, PowerShell checks |
+| Development | Maven Wrapper, npm, Git, GitHub, PowerShell and Windows launch scripts |
+
+Exact dependency versions are maintained in [`backend/pom.xml`](backend/pom.xml) and [`frontend/package.json`](frontend/package.json).
+
+## Security and Engineering Practices
+
+The codebase is designed around the following engineering concerns:
+
+- Role-based and resource-level authorization, with controlled administrator initialization and invitations.
+- Rotating sessions, account activation, password recovery and configured trusted origins. Activation links expire after 48 hours and password reset links after 30 minutes; both are single-use.
+- Server-side input validation and access restrictions for protected records.
+- Transactional admission and inventory operations, with duplicate-use and consistency safeguards.
+- Auditable operational changes and revision-aware knowledge delivery.
+- Local credential storage separated from source control. Gemini and Gmail settings use Windows DPAPI current-user encryption in the documented setup.
+- Separate development and integration-test databases to avoid overwriting operational data during tests.
+- Resource-conscious local operation, targeting an 8 GB RAM / Intel Core i5 development machine, with configured backend heap of 384 MB and frontend Node heap of 768 MB (heap settings, not total process memory).
+
+These are implemented design measures, not a claim of completed independent penetration testing or production security certification.
+
+## Engineering Highlights
+
+| Challenge | Design approach |
+| --- | --- |
+| Consistent operational records | Relational ownership, capacity-safe movements and admissions, and an immutable stock journal. |
+| Flexible multilingual educational content | Separate MongoDB ownership with controlled document revisions and recoverable cross-database delivery. |
+| Trustworthy AI answers | Published evidence, current structured facts, citations, revision-aware indexing and insufficient-evidence handling. |
+| Secure onboarding | First-Admin guard, permission-aware invitations, single-use activation links and protection of the last active administrator. |
+| Low-resource development | Native startup/shutdown orchestration, readiness checks, CPU embeddings and bounded runtime settings. |
+
+## Repository Structure
+
+```text
+AI-Powered-Digital-Zoo/
+├── backend/                 # Spring Boot application
+│   ├── src/main/java/       # Feature services, APIs and security
+│   ├── src/main/resources/  # Configuration and SQL migrations
+│   ├── src/test/            # Backend and integration tests
+│   └── pom.xml
+├── frontend/                # React and TypeScript application
+│   ├── src/modules/         # Feature-oriented UI modules
+│   ├── src/components/      # Shared UI components
+│   ├── src/services/        # API communication
+│   ├── public/              # Public assets
+│   └── package.json
+├── database/                # MySQL and MongoDB setup/migrations
+├── deployment/              # Deployment-related configuration
+├── docs/                    # Design, API, operations and verification
+├── scripts/                 # Native runtime, setup and test utilities
+├── .env.example             # Environment variable template
+├── INITIALIZE_FIRST_ADMIN.bat
+├── START_PROJECT.bat
+├── STOP_PROJECT.bat
+├── PROJECT_PROGRESS.md
+└── README.md
+```
+
+## Getting Started
+
+### Prerequisites
+
+The verified development workflow is **native Windows**. Use native Windows setup only; do not install, configure or run Docker for this workflow, even though Docker-related configuration files are present.
+
+| Requirement | Version / notes |
+| --- | --- |
+| Windows | Native Windows development environment |
+| Java | JDK 21 |
+| Node.js | Use the version specified in the native setup guide and `.nvmrc` |
+| npm | Use the version specified in the native setup guide |
+| MySQL | 8.4 server and client tools |
+| MongoDB | 8.2 and mongosh |
+| Maven | Provided Maven Wrapper |
+| Gemini API key | Required only for live AI generation |
+| SMTP configuration | Optional; local development mail is supported |
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/priyanshukrgupta/AI-Powered-Digital-Zoo.git
+cd AI-Powered-Digital-Zoo
+```
+
+### 2. Provision a new local workspace
+
+Read the [native Windows first-installation guide](docs/operations/stage-1-windows.md) before running setup. Follow the native setup documentation for database prerequisites, runtime preparation and initial configuration before using the launchers.
+
+A fresh clone does **not** contain the original developer's local database data, credentials, installed dependencies or encrypted AI settings. The launchers assume the initial provisioning is complete. Do not rerun initialization on an already configured workspace just to start it.
+
+For configuration, consult [`.env.example`](.env.example) and [`frontend/.env.example`](frontend/.env.example). Use generated or locally supplied credentials rather than committing real secrets.
+
+### 3. Configure the AI assistant (optional)
+
+From the provisioned project root, in PowerShell:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-AssistantModel.ps1
-```
-
-Configure Gemini once in a PowerShell terminal in the project root:
-
-```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup-ProjectGemini.ps1 -ChatModel gemini-3.5-flash-lite
 ```
 
-Enter the key only at the masked local prompt. It is saved separately from Gmail in ignored `.runtime/gemini/settings.json`, encrypted with Windows **DPAPI CurrentUser** and restricted Windows file permissions. Only the backend launcher decrypts it and injects it into the Java child environment. The key never enters `.env`, frontend variables, command arguments or logs. Use a free project without linked billing; setup does not contact Google or enable billing.
+Supply your own Gemini key at the masked local prompt. Model access, quotas and costs depend on the provider account; check its settings before making requests. The complete [assistant guide](docs/operations/stage-2-assistant.md) covers configuration and knowledge indexing.
 
-For normal use, double-click **START_PROJECT.bat**, then **STOP_PROJECT.bat** when finished. No further key entry is needed. If already running when you configure or replace the key, STOP then START. Rerun setup to replace the key; its selected model is retained unless explicitly changed. Append `-Remove` to remove only Gemini's saved settings. Removal takes effect in the running backend after STOP/START; revoke the key in AI Studio if needed. DPAPI settings work only with the same Windows account/profile and are not a portable backup.
+### 4. Run the existing workspace
 
-To change only the saved model without another key prompt, run setup with `-ModelOnly -ChatModel gemini-3.5-flash-lite`, then STOP/START. The existing `Start-AssistantBackend.ps1 -LocalOnly` remains available for temporary indexing without chat. Its masked per-session mode is an optional diagnostic workflow; pass `-ChatModel gemini-3.5-flash-lite` for the verified model. Real JSON-object/700-token generation, citations, current SQL facts, follow-ups, isolation, revisions, exclusions/restoration, archival and injection/refusal checks passed in the isolated TEST application. Browser rendering/dialog/responsive checks remain manual.
+#### Double-click start and stop (Windows 11)
 
-As Admin, publish reviewed animal education through the existing animal workspace, open **Assistant knowledge**, and select **Index updated knowledge**. Embeddings and chat configuration are shown separately. Unchanged sources reuse vectors; unpublished, archived, revised or excluded evidence cannot reuse stale vectors. Original authored documents are preserved. The existing 1,200-character chunks/150 overlap/top five/0.40 minimum/64 chunks per source remain, with model-correct query/passage prefixes, 384-dimensional mean-pooled normalized vectors and a bounded 512-token tokenizer.
-
-As Visitor, ask **Tell me about elephants.**, then **What do they eat?**, **हाथी क्या खाते हैं?**, and **ಆನೆಗಳು ಏನು ತಿನ್ನುತ್ತವೆ?** after publishing the supporting diet facts. Compare quotations with current sources. Try a ticket-category example, Simba's actual enclosure and **What time does the zoo open?**; opening hours must return insufficient information because no structured source exists. Broad lists return one cited example, with no complete-inventory claim. A high E5 cosine score alone does not establish a relevant fact.
-
-See the [complete Windows setup, exact environment contract, multilingual demonstration and troubleshooting guide](docs/operations/stage-2-assistant.md), [new verification evidence and remaining acceptance](docs/verification/stage-2-provider-integration.md), and [current checkpoint](PROJECT_PROGRESS.md). Wider Stage 1 browser-QA gaps remain recorded separately.
-
-## Double-click start and stop (Windows 11)
-
-1. Double-click **[START_PROJECT.bat](START_PROJECT.bat)** in the project root. Wait for **PROJECT STARTED**. It resumes the existing owned databases, starts the backend and frontend in separate visible log windows, checks backend/database health and the frontend proxy, then opens **http://127.0.0.1:5173** in your default browser.
-2. Keep the backend and frontend log windows open while using the application. Repeating START reuses verified running servers instead of creating duplicates. Backend heap remains 384 MB; frontend `NODE_OPTIONS` is `--max-old-space-size=768`.
-3. To shut everything down, double-click **[STOP_PROJECT.bat](STOP_PROJECT.bat)**. Wait for **PROJECT STOPPED**. It stops only this checkout's backend/frontend, closes its launcher log windows, then safely shuts down owned MySQL/MongoDB using the existing authenticated helper. Press any key to close the status window.
-
-The launchers work with paths containing spaces and do not require administrator mode. They reuse the completed Phase 10 installation: no dependency installation, database initialization, credential/key generation or environment-file changes. Startup refuses missing prerequisites, foreign port owners and simultaneous start/stop operations. If startup fails, read the status/log windows and use STOP before retrying. Existing manually started servers for this exact checkout may be reused and stopped; unrelated Java, Node and database services are left alone.
-
-## Explore the reference collection
-
-1. Double-click **START_PROJECT.bat** and wait for **PROJECT STARTED**. Normal startup applies the additive V013 migration. Sign in with your existing Admin account.
-2. Open **Species → Add reference demo collection** and confirm. This adds up to five species, six clearly labelled demo animals, their habitats, map landmarks, example walkways and educational descriptions. Repeating the action reuses those reference records. Existing real records and accounts keep their identity. Reference code collisions are reported for review.
-3. Return to **Animal register → Add record**. The Species dropdown now lists active species. You can also create your own species first. If an animal form is already open, return to that tab to refresh its choices while retaining the entered details.
-4. Sign out and sign in as a Visitor, or use public registration to create a demonstration visitor. The overview includes animal photos, discovery cards and links to animals, events, tickets, the zoo map and news. **Explore more** opens rankings, birthdays, the origin atlas, QR cards and habitat videos. Login/logout activity appears only to authorized Admins.
-5. Open Simba or Jumbo to see the matching supplied photo. Visitors can save favourites and submit a symbolic adoption request. Under **My adoptions**, follow its status. As Admin, open **Symbolic adoptions**, review the request and approve it. The visitor can then view and print their certificate. Record cash only when actually received. Cancellation preserves the ledger and any outstanding actual refund.
-6. In **Map landmarks**, use **Arrange the zoo map** to select a landmark, drag its marker or use arrow keys/coordinates, then save. Public walking routes use configured walkway lengths and accessibility. Demo positions and 100-metre example edges need review against the real zoo plan.
-7. To publish footage, open **Animal register → animal workspace → Animal videos**. Give a title and upload an MP4 or WebM clip up to **25 MiB**. It appears in the public animal profile and its currently assigned habitat. Playback uses browser controls and deferred loading. Archive a clip from the same workspace.
-8. Double-click **STOP_PROJECT.bat** when finished.
-
-The supplied archive contains **three photos and no video files**. All three photos appear in the wildlife collage. The lion and elephant photos are assigned only to their matching demo animals. The green parrot photo is kept in the collage because Polly is described as a scarlet macaw. Upload the remaining animals' own photos and any video clips through the existing workspaces. Browser-supported codecs are required for playback. The video check recognizes MP4/WebM containers and enforces size limits. It does not transcode footage.
-
-The reference supplies estimated ages, so the imported animals retain estimated birth years. Birthdays appear after an operator records an exact date. New demo species use **NE** pending conservation review. The origin atlas uses explicitly published countries and country-centre markers. Public rankings expose aggregate counts. The Admin adoption overview shows actual request totals, monthly counts and recorded net cash. Existing clinical, keeper, medication, inventory, reports, booking, SOS and notification workspaces remain available through their permissions. The reference's fixed-weight health scoring is recorded for Stage 2 review.
-
-See [media provenance](docs/architecture/reference-media.md) and the [feature comparison](docs/architecture/reference-feature-review.md).
-
-## Run the existing workspace
-
-The environment, private keys, installed packages and isolated database data already exist. Preserve them. From the workspace root in PowerShell:
+After provisioning, run the root launcher:
 
 ```powershell
-# Resume the existing owned native servers only when stopped.
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Start-NativeRuntime.ps1 -ExistingOnly
-
-# Start one backend using the already-built application.
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Invoke-Backend.ps1 -Task Run
+.\START_PROJECT.bat
 ```
 
-In a second PowerShell terminal:
+The launcher starts the owned native services, backend and frontend and performs readiness checks. Keep its application log windows open during the session.
+
+| Service | Local address |
+| --- | --- |
+| Frontend | http://127.0.0.1:5173 |
+| Backend health | http://127.0.0.1:8180/actuator/health |
+| Swagger UI (development) | http://127.0.0.1:8180/swagger-ui/index.html |
+
+Stop the application using:
 
 ```powershell
-Set-Location frontend
-$env:NODE_OPTIONS='--max-old-space-size=768'
-npm.cmd run dev
+.\STOP_PROJECT.bat
 ```
 
-Open [the application](http://127.0.0.1:5173). Backend: [health](http://127.0.0.1:8180/actuator/health), [development Swagger](http://127.0.0.1:8180/swagger-ui/index.html). Use `127.0.0.1` consistently for cookies and trusted origins.
+These are local development URLs, not publicly hosted endpoints.
 
-There is no default administrator password. **Your current database already has an Admin: keep using that account and skip first-Admin initialization.** For a provisioned database with no Admin, see the first-Admin launcher below. Public registration creates visitors only. Without SMTP setup, development activation/reset messages are private files in `.runtime/mail`; use the one-time Gmail setup below for external delivery.
+### First Admin and additional Admins
 
-Stop the frontend/backend with Ctrl+C in their own terminals. Stop the owned databases with `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Stop-NativeRuntime.ps1`. Child-process execution-policy flags above do not change the Windows machine/user policy. Do not stop unrelated services.
+A newly provisioned database without an administrator needs its first administrator initialized through `INITIALIZE_FIRST_ADMIN.bat` or the documented PowerShell setup. The launcher checks for an existing administrator before prompting. There is no default public administrator password. If an Admin already exists, use that account; additional administrators are invited through the authorized account-management interface. See the [administrator setup instructions](docs/operations/authentication.md).
 
-## First Admin and additional Admins
+### Gmail staff invitations for a college demonstration
 
-**First Admin only:** double-click **[INITIALIZE_FIRST_ADMIN.bat](INITIALIZE_FIRST_ADMIN.bat)**. It resumes only the already provisioned native databases and calls `scripts/Initialize-FirstAdmin.ps1`. Before requesting any details, a read-only process checks the same Spring datasource configuration as bootstrap. If any Admin exists (including inactive/pending), it displays **“First Admin is already configured. To add another Admin, sign in and go to Accounts & Staff → Add Admin.”** and exits without prompting. A failed database check also exits without prompts. Only when no Admin exists and the backend is stopped does it ask for email, display name and a concealed password (at least 12 characters, at most 72 UTF-8 bytes). The locked backend duplicate guard remains authoritative if simultaneous attempts pass the early check. This BAT never resets a password or creates additional Admins. Use **STOP_PROJECT.bat** afterward if you do not intend to start the project.
+The native setup guide describes optional Gmail configuration for activation and recovery emails. From the project root, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\Setup-ProjectGmail.ps1`, supply your own credentials at the protected prompt and restart the app. Without SMTP, development messages are delivered to a private local mail sink instead. See [Gmail verification](docs/verification/project-gmail.md).
 
-**Additional Admin:** sign in as an Admin with `user.manage`, open **Accounts & staff → Add Admin**, and enter the recipient's full name and registered email. Select **Create Admin invitation**. A new account starts **PENDING ACTIVATION** with the **ADMIN** role; no staff number or employment profile is needed. Existing email addresses are rejected rather than replacing accounts. Only an authorized Admin can invite or grant Admin access, and the backend enforces both role and permission.
+## Demonstration for Reviewers
 
-The recipient receives the existing one-time activation link, chooses their own password and signs in. Links expire after **48 hours** and cannot be reused. Admin and staff activation share the existing `/activate-staff` page/API for compatibility; the page says account activation and the Admin email identifies an Admin invitation. Invitation states and SMTP/private-file delivery behave as described below. **Resend invitation** replaces a pending account's link without recreating the account. Admin invitations, reissues, activation and grant/status changes use the existing audit trail. The last **active** Admin cannot be deactivated or demoted, even when another Admin is still awaiting activation. Admin role permissions must retain `user.manage`.
+Once the local environment is running, a short demonstration can showcase the application across three workflows:
 
-**Password recovery:** use **Forgot password?** on the sign-in page with the account's registered email. This remains the existing reset-link workflow and is separate from first-Admin setup.
+1. **Administration:** sign in as an administrator, add the reference demo collection, review animal records and configure an enclosure or map landmark.
+2. **Visitor experience:** register a visitor, explore animal profiles, request a booking, view the map and submit feedback or an adoption request.
+3. **AI and operational integration:** publish educational content, index it from the assistant administration interface, ask questions in different languages and compare cited information with its source.
 
-### Manual multi-Admin demonstration
+Use fictional records and dedicated demonstration accounts. Do not expose real account credentials or private records during a demonstration.
 
-1. Double-click **START_PROJECT.bat** and sign in with your existing Admin. Do **not** rerun first-Admin setup against your current database.
-2. Open **Accounts & staff → Add Admin**. Enter a different demonstration recipient's name and email, then create the invitation. No password is entered by the inviting Admin. Check **Pending** and the displayed **ADMIN** role.
-3. With Gmail configured, wait for **Sent** (SMTP acceptance, not an inbox guarantee). In private local-file mode, open the matching message under `.runtime/mail`; it stays **Pending / Local file ready / Not emailed**. Use only the latest invitation for that recipient.
-4. Open the link on this laptop in an incognito/private window, choose a password and select **Activate account**. Sign in as the invited Admin. The original Admin's table should now show **Activated**.
-5. As the second Admin, open **Accounts & staff**, search for the original Admin's name and confirm the registered email and roles are visible. Also try searching by email or `ADMIN`. Account search remains available only to authorized account managers.
-6. Reopening/submitting the used activation link must fail. To test replacement safely, invite a separate demonstration account and choose **Resend invitation** before activation; only the new link works. Do not deactivate/demote your working Admins merely for a demonstration; those protections are verified in isolated automated tests.
-7. Sign out and confirm **Forgot password?** is still available. When finished, double-click **STOP_PROJECT.bat**.
+## Testing and Validation
 
-Automated verification uses only the existing dedicated test schemas, fictional accounts, private test files and a loopback SMTP fixture. No real invitations are sent. First-Admin/last-Admin fixtures run inside rolled-back transactions; no current development account is used or changed. See [multi-Admin verification](docs/verification/multi-admin.md).
+The repository includes automated unit, API, database integration, frontend and native runtime checks, together with detailed evidence reports. The following are recorded results from the project verification checkpoint, not a new test run performed for this README.
 
-## Gmail staff invitations for a college demonstration
+| Verification gate | Documented result |
+| --- | ---: |
+| Backend unit/API suite | 33 passed |
+| Isolated MySQL/MongoDB integration suite | 84 passed |
+| Targeted RAG integration tests | 3 passed |
+| Gemini configuration and startup checks | 54 passed |
+| Frontend suite | 70 passed |
+| Frontend typecheck and production build | Passed |
 
-Spring Boot Mail is already included. Gmail uses `smtp.gmail.com`, port **587**, authenticated **STARTTLS** with certificate verification. Connect/read/write timeouts are bounded at five seconds. SMTP settings are environment variables; **never put SMTP credentials in `.env`, YAML/properties, batch files, GitHub or a `VITE_*` variable**. See [Google's SMTP reference](https://developers.google.com/workspace/gmail/imap/imap-smtp) and [Spring Boot 3.5 Mail](https://docs.spring.io/spring-boot/3.5/reference/io/email.html).
+The suites overlap and should **not** be added into a single total. The live AI acceptance report covers multilingual responses, source revision and archival, conversation isolation, unsupported queries and selected provider failure cases. Full browser and responsive acceptance remains incomplete.
 
-### Create the Google App Password
+### Run verification locally
 
-Enable **2-Step Verification** on the sending Google account. Open [Google App Passwords](https://myaccount.google.com/apppasswords), create one named `Digital Zoo demo`, and use its generated 16-character value without display spaces. Use this App Password rather than your normal Google sign-in password. App Passwords may be unavailable for managed school/work accounts, Advanced Protection or security-key-only verification; use an eligible demonstration account or contact its administrator. Changing the Google account password revokes existing App Passwords. [Google's instructions](https://support.google.com/accounts/answer/185833).
-
-### One-time project setup and daily startup
-
-Open PowerShell under your normal Windows account in this project root and run this once. Setup prompts for the sending Gmail address and **masks the App Password**; display spaces are accepted. It does not send any email.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup-ProjectGmail.ps1
-```
-
-Setup stores the sender and a **Windows DPAPI current-user encrypted** App Password in Git-ignored `.runtime/gmail/settings.json`, with a private Windows ACL. Use the same Windows account on this laptop; copying this file to another account/computer is not a setup method. No SMTP credentials are written to `.env`, source code, command-line arguments or logs. Windows User and Machine environment variables are untouched.
-
-If the project is running, double-click **STOP_PROJECT.bat**, then double-click **START_PROJECT.bat** and wait for **PROJECT STARTED**. Daily startup now only requires double-clicking START. A repeated START reuses a running backend, so stop/start after rerunning setup to change credentials. Rerun the same setup command whenever you replace/revoke the App Password. If saved settings cannot be read or decrypted, startup explicitly tells you to rerun setup and does not silently switch to local delivery.
-
-Only the backend child receives `AUTH_MAIL_MODE=smtp`, `SPRING_MAIL_HOST=smtp.gmail.com`, `SPRING_MAIL_PORT=587`, the saved `SPRING_MAIL_USERNAME`/`SPRING_MAIL_PASSWORD`, and matching `AUTH_MAIL_FROM`. They are supplied through its private process environment, reusing Spring Mail and the existing encrypted mail outbox. The parent launcher, frontend and database processes receive no saved Gmail settings. Maven/build/test tasks do not load them. Existing external environment settings are not edited by setup.
-
-`FRONTEND_URL` retains the existing project setting. The loopback reset/activation link works **on this laptop only**: open the email/link here. Another device requires reachable hosting and separately configured origins. If you previously followed older Windows user-variable instructions, those variables remain untouched; review/remove them yourself in Windows Environment Variables if no longer wanted.
-
-### Test a Forgot Password email
-
-1. After stop/start, open **http://127.0.0.1:5173/login** and choose **Forgot password?**
-2. Enter the email of an **existing active account** whose inbox you can open, then submit. The same generic response appears for known and unknown accounts; it does not confirm SMTP delivery.
-3. Allow about ten seconds for the mail worker, then check the recipient's Inbox and Spam. The sending Gmail account can differ from the account being reset.
-4. Open the reset link on this laptop, choose a new password (at least 12 characters and at most 72 UTF-8 bytes), and sign in with it. Reset links expire after **30 minutes**, are single-use, and reset revokes existing sessions.
-5. If no email arrives, check **Accounts & staff** with your existing Admin account for the SMTP configuration banner. Configuration presence is not an inbox receipt. For authentication failure, create/check the Google App Password, rerun setup, stop/start, and submit a fresh reset request. Avoid repeated rapid requests because recovery is rate-limited.
-
-### Invite and activate a staff member
-
-1. Sign in with your **existing Admin account**. Open **Accounts & staff** and check the banner says SMTP is configured. This confirms settings are present; it does not claim a successful connection yet.
-2. Select **Invite staff member**, enter the actual recipient email, name, unique staff number, designation, start date and suitable permissions. Select **Create invitation**. No password is collected or emailed.
-3. The invitation starts **Pending**. The queue checks approximately every ten seconds; the table refreshes every five seconds. **Sent** appears only after SMTP accepts the message. This does not guarantee inbox placement—check Spam too. Authentication/connection failures show **Failed**, preserve the account/invitation and retain the encrypted message for bounded retry (up to ten attempts, one minute apart, before link expiry).
-4. Open the invitation email on this laptop. Open its activation link in a private/incognito window to keep the Admin demonstration session separate. Choose a password of at least 12 characters and at most 72 UTF-8 bytes, then activate and sign in as staff.
-5. Return to the Admin table: the invitation shows **Activated**. Opening/submitting the same link again fails; links also stop working after **48 hours** and show **Expired**.
-6. For a pending, failed or expired account, **Resend invitation** issues a new secure link on the currently configured channel without recreating the account. Confirming invalidates older links. Activated accounts cannot be re-invited this way. Correct SMTP settings and restart before retrying; detailed provider errors/credentials are never returned to the browser.
-
-### Switch back to private file delivery
-
-Stop the project, remove only `.runtime/gmail/settings.json` in File Explorer, then start again. Rerun setup to enable Gmail again. Without saved Gmail settings, the launcher preserves the existing environment and development `auto` behavior: when no external SMTP settings are present, delivery falls back to private local files. If you previously supplied mail settings elsewhere, review them separately; this setup never edits global environment settings.
-
-New invitations then show **Pending · Local file ready · Not emailed**, with private messages under `.runtime/mail`. Open the latest message for the intended recipient and use the same activation flow. **Sent is never used for a local file.** With `AUTH_MAIL_MODE` unset, the dev profile uses `auto`: no SMTP host/username/password means private file delivery; partial SMTP settings produce a visible failure instead of a silent file fallback. Previously queued SMTP messages are paused in file mode; reissue an invitation to choose the new channel. Historical deliveries without channel metadata are labeled untracked rather than guessed.
-
-SMTP success/failure, server acceptance, one-use/concurrent activation, expiry/reissue and private file fallback were tested with a native loopback SMTP fixture and the existing isolated databases. Project-local DPAPI setup and backend startup are verified separately with dummy settings and a harmless child-process probe: see [Gmail startup verification](docs/verification/project-gmail.md). Actual Gmail inbox delivery requires your locally entered App Password and recipient; no real Gmail credentials are included or used in automated tests.
-
-## Verify without repeating setup
-
-Run heavy commands sequentially. Keep the application backend stopped while running integration tests.
+After initial provisioning, stop the application backend and execute the documented verification steps sequentially from the project root:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Invoke-Backend.ps1 -Task Verify
@@ -171,28 +344,56 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Verification reuses `digital_zoo_test` and `digital_zoo_content_test`. It adds isolated fixtures; it never resets databases. Mongo initialization is not part of verification. Existing Flyway migrations and Mongo V001 validators are immutable.
+Use the designated integration-test databases for database verification. See [native operation](docs/operations/stage-1-windows.md) and [quality audit](docs/verification/final-quality-audit.md) for prerequisites and outstanding checks.
 
-## Working features
+## Development Roadmap
 
-- Visitor authentication, rotating sessions, reset/activation, profiles, account status, roles/permissions and audits.
-- Species, animals, archival, capacity-safe enclosure movements/history, staff assignments, shifts, attendance, certifications and maintenance.
-- Private clinical records/scans, treatments, explicit medication doses, recurring feeding, expiry-aware batch inventory and an immutable stock journal.
-- Capacity-safe admission/events, signed person tickets, single-use gate validation, actual cash collections and refunds. Pay-at-gate bookings stay pending until cash is recorded.
-- Human-authored multilingual Mongo education, validated images, durable document delivery and controlled failed-revision replacement.
-- SVG landmarks/configured walking paths, persistent notifications/read state, authenticated STOMP updates, emergency resolution, SOS history and original feedback.
-- Actual database dashboards, scoped bounded CSV reports and delivery/audit workspaces.
+| Status | Milestone |
+| --- | --- |
+| Implemented | Core zoo operations, administration and visitor services |
+| Implemented | Multilingual RAG assistant and knowledge administration |
+| Pending verification | Complete browser, mobile/responsive and end-to-end acceptance |
+| Awaiting approval / not implemented | AI image-based species identification |
+| Awaiting approval / not implemented | AI voice/audio functionality |
+| Awaiting approval / not implemented | AI sentiment analysis of visitor feedback |
+| Future enhancement | Automated CI pipeline and production deployment |
 
-MySQL owns operational data. MongoDB owns published document content. Files stay outside the web root. Pending/failed cross-database delivery is visible and recoverable; no distributed atomic transaction is claimed.
+See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the maintained development history. This repository is a development project; a public live demo and production readiness are not claimed.
 
-## Guides and limits
+## Known Limitations
 
-- [Native operation and memory limits](docs/operations/stage-1-windows.md)
-- [Authentication and first administrator](docs/operations/authentication.md)
-- [Current implementation/API guide](docs/api/stage-1-api.md)
-- [Architecture and final acceptance](docs/architecture/stage-1-report.md)
-- [Security review](docs/verification/stage-1-security.md)
-- [Backup/restore runbook](docs/database/backup-restore.md)
-- [Historical Phase 2 foundation evidence](docs/architecture/phase-2-report.md)
+- The validated environment is a local, single-backend Windows deployment; there is no public live demo claimed.
+- Full browser/responsive acceptance, external inbox delivery, malware scanning, HTTPS operations and verified coordinated restore remain deployment checks.
+- The documented audit notes two remaining package advisories involving unconfigured features; consult the security and quality reports for details.
+- Online payment processing, GPS tracking and external emergency dispatch are not implemented. SOS supports internal staff workflows.
+- Clinical attachments accept re-encoded JPEG/PNG scans; PDF uploads are rejected. CSV exports are bounded by date and row limits.
+- The RAG assistant requires a configured provider for live generation. Image identification, voice functionality and sentiment analysis are separate, unimplemented capabilities.
 
-The approved Boot line is at the end of OSS maintenance. Two package advisories remain for unconfigured XSLT/SSE-fragment features, whose absence is regression checked. This is a local single-backend deployment. Gmail SMTP requires a locally entered Google App Password through one-time project setup; external inbox delivery, malware scanning, HTTPS operations and a verified coordinated restore drill remain deployment checks. Clinical attachments accept re-encoded JPEG/PNG scans; PDF uploads are rejected. CSV exports have date/row limits. No online payment gateway, GPS tracking, external emergency dispatch or AI capability is claimed.
+## Technical Documentation
+
+| Document | Contents |
+| --- | --- |
+| [Project progress](PROJECT_PROGRESS.md) | Development milestones and verification checkpoints |
+| [System design](docs/architecture/system-design.md) | Architecture, service boundaries and design rationale |
+| [Database ownership](docs/database/ownership.md) | SQL and document storage responsibilities |
+| [MySQL schema](docs/database/mysql-schema.md) | Relational database design |
+| [MongoDB design](docs/database/mongodb-design.md) | Document model and collection design |
+| [API documentation](docs/api/stage-1-api.md) | Core API contracts |
+| [Windows setup](docs/operations/stage-1-windows.md) | Installation, operation and verification |
+| [RAG assistant guide](docs/operations/stage-2-assistant.md) | AI configuration, indexing and demonstration |
+| [Live AI acceptance](docs/verification/stage-2-provider-integration.md) | Provider tests and reviewed response scenarios |
+| [Quality audit](docs/verification/final-quality-audit.md) | End-to-end evidence and outstanding coverage |
+| [Media provenance](docs/architecture/reference-media.md) | Reference image and media information |
+| [Authentication and administration](docs/operations/authentication.md) | First Admin, invitations and access management |
+| [Security review](docs/verification/stage-1-security.md) | Documented security controls and limitations |
+| [Backup and restore](docs/database/backup-restore.md) | Database recovery runbook |
+
+## Project and Repository
+
+**Repository maintainer:** [priyanshukrgupta](https://github.com/priyanshukrgupta)
+
+This project demonstrates full-stack application development, Java backend engineering, relational and document database design, API integration, practical AI/NLP, secure application design and software testing in one domain-focused system.
+
+Feedback and reproducible bug reports are welcome through [GitHub Issues](https://github.com/priyanshukrgupta/AI-Powered-Digital-Zoo/issues). Please exclude credentials and personal or confidential records from any issue or contribution.
+
+Public repository visibility alone does not establish an open-source license. See the repository for any applicable licensing terms.
