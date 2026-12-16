@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 
 const links = [
   { to: '/assistant', label: 'Zoo assistant' },
+  { to: '/identify', label: 'Identify an animal' },
   { to: '/explore/videos', label: 'Habitat videos' },
   { to: '/explore/origins', label: 'Origin world map' },
   { to: '/explore/birthdays', label: 'Animal birthdays' },

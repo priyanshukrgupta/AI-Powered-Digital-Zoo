@@ -66,6 +66,7 @@ public class SecurityConfiguration {
                     authorize.requestMatchers("/api/v1/maintenance/**","/api/v1/reports/**").authenticated();
                     authorize.requestMatchers("/api/v1/visitor/**").authenticated();
                     authorize.requestMatchers("/api/v1/assistant/**").authenticated();
+                    authorize.requestMatchers("/api/v1/identification","/api/v1/identification/**").authenticated();
                     authorize.anyRequest().denyAll();
                 })
                 .exceptionHandling(errors -> errors

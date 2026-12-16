@@ -33,6 +33,7 @@ import { FavouritesPage, AnimalLeaderboardPage, BirthdaysPage, QrGalleryPage, Or
 import { MyAdoptionsPage, AdoptionCertificatePage, ManageAdoptionsPage } from '@/modules/visitor/adoption-pages';
 import { AssistantPage } from '@/modules/assistant/assistant-page';
 import { KnowledgePage } from '@/modules/assistant/knowledge-page';
+import { IdentificationPage } from '@/modules/identification/identification-page';
 
 export function AppRoutes() {
   return <Routes><Route path="/" element={<HomePage />} /><Route path="/system" element={<FoundationPage />} />
@@ -42,6 +43,7 @@ export function AppRoutes() {
     <Route path="/explore/rankings" element={<AnimalLeaderboardPage />} /><Route path="/explore/birthdays" element={<BirthdaysPage />} />
     <Route path="/explore/qr" element={<QrGalleryPage />} /><Route path="/explore/origins" element={<OriginMapPage />} /><Route path="/explore/videos" element={<HabitatVideosPage />} />
     <Route element={<RequireAuth anyRoles={['VISITOR', 'ADMIN']} />}><Route path="/assistant" element={<AssistantPage />} /></Route>
+    <Route element={<RequireAuth anyRoles={['VISITOR', 'ADMIN']} />}><Route path="/identify" element={<IdentificationPage />} /></Route>
     <Route element={<RequireAuth role="ADMIN" permission="educational.write" />}><Route path="/admin/assistant" element={<KnowledgePage />} /></Route>
     <Route element={<RequireAuth role="VISITOR" />}><Route path="/visitor/favourites" element={<FavouritesPage />} /><Route path="/visitor/adoptions" element={<MyAdoptionsPage />} /><Route path="/visitor/adoptions/:id/certificate" element={<AdoptionCertificatePage />} /></Route>
     <Route element={<RequireAuth role="ADMIN" permission="adoption.manage" />}><Route path="/admin/adoptions" element={<ManageAdoptionsPage />} /></Route>
